@@ -1,18 +1,13 @@
-# Driveuz-taksi
+# DriveUz Driver — Android
 
-DriveUz is a local superapp for Yangiyer and Khavast: taxi, delivery, marketplace, intercity, car ferrying, and cargo.
+DriveUz haydovchi ilovasining Android (Kotlin, Jetpack Compose) loyihasi.
 
-## Apps
+Android Studio’da shu reponi oching va `app` ni ishga tushiring.
 
-| Folder | App |
-|---|---|
-| `passenger/` | Client app (Expo) |
-| `driver/` | Driver / courier / cargo executor app (Expo) |
-| `partners/native/` | Partner mobile app |
-| `partners/desktop/` | Partner desktop app |
-| `taksiadmin/` | Admin / ops panel |
-| `contract/` | API contract |
+- Paket: `uz.driveuz.driver`
+- API: `https://api.driveuz.uz`
+- iOS repo: https://github.com/MuhammadBek1997/Driveuz-taksi-ios
 
-Each app is an independent npm project. Run commands inside the app folder.
+Hozirgi kod UI prototipi. Keyingi ishlar: MapLibre xarita, API, onlayn holatda fon lokatsiyasi (foreground service).
 
-API: `https://api.driveuz.uz`
+`local.properties`, keystore va `.env` git’ga tushmasin.
