@@ -1,0 +1,764 @@
+{
+  "sidebar": {
+    "companyName": "ddd",
+    "dashboard": "Dashboard",
+    "map": "Map",
+    "drivers": "Drivers",
+    "couriers": "Couriers",
+    "store": "Stores",
+    "orders": "Orders",
+    "clients": "Clients",
+    "reports": "Reports",
+    "support": "Support",
+    "settings": "Settings",
+    "version": "v2.5.0",
+    "location": "Tashkent, UZ",
+    "panel": "Admin panel",
+    "new": "New!",
+    "adminPanel": "Admin panel",
+    "tariffs": "Tariffs",
+    "stores": "Stores",
+    "open": "Open",
+    "close": "Close"
+  },
+  "navbar": {
+    "titles": {
+      "dashboard": "Dashboard",
+      "map": "Map",
+      "drivers": "Drivers",
+      "couriers": "Couriers",
+      "store": "Stores",
+      "orders": "Orders",
+      "clients": "Clients",
+      "reports": "Reports",
+      "support": "Support",
+      "settings": "Settings",
+      "orderDetails": "Order Details",
+      "courierProfile": "Courier Profile",
+      "default": "Page",
+      "tariffs": "Tariffs",
+      "stores": "Stores",
+      "driverProfile": "Driver Profile",
+      "driverApproval": "Driver Approval"
+    },
+    "searchPlaceholder": "Search...",
+    "role": "Administrator"
+  },
+  "settings": {
+    "general": {
+      "title": "General Settings",
+      "companyName": "Company Name",
+      "companyNamePlaceholder": "Karavan Logistics LLC",
+      "phone": "Contact Phone",
+      "phonePlaceholder": "+998 71 200 00 20",
+      "timezone": "Tashkent (GMT+5)",
+      "save": "Save"
+    },
+    "commission": {
+      "title": "Commission & Rates",
+      "taxi": "Taxi commission (%)",
+      "courier": "Courier commission (%)",
+      "update": "Update"
+    },
+    "notifications": {
+      "title": "Notifications (SMS/Push)",
+      "newOrderSms": "Send SMS on new order",
+      "clientPush": "Push notifications for client",
+      "weeklyEmail": "Send weekly reports via email"
+    },
+    "security": {
+      "title": "Security Settings",
+      "currentPassword": "Current Password",
+      "newPassword": "New Password",
+      "newPasswordPlaceholder": "Enter new password",
+      "twoFA": "Two-Factor Authentication (2FA)"
+    },
+    "tabs": {
+      "general": "General",
+      "tariffs": "Tariffs",
+      "commission": "Commissions",
+      "staff": "Staff & roles",
+      "notifications": "Notifications",
+      "integrations": "Integrations",
+      "security": "Security",
+      "appearance": "Theme",
+      "fonts": "Fonts"
+    },
+    "tariffs": {
+      "title": "Taxi tariffs",
+      "subtitle": "Prices apply to all regions",
+      "add": "Add tariff",
+      "names": {
+        "economy": "Economy",
+        "comfort": "Comfort",
+        "business": "Business"
+      },
+      "startPrice": "Starting price",
+      "kmPrice": "Price per km",
+      "waiting": "Waiting (1 min)"
+    },
+    "rules": {
+      "title": "Rules",
+      "night": {
+        "title": "Night rate (+20%)",
+        "desc": "Between 23:00 – 06:00"
+      },
+      "weather": {
+        "title": "Weather coefficient",
+        "desc": "Price rises automatically in rain and snow"
+      },
+      "auto": {
+        "title": "Auto dispatch",
+        "desc": "Order goes to the nearest driver"
+      },
+      "cash": {
+        "title": "Cash payment",
+        "desc": "Customer can pay in cash"
+      }
+    },
+    "staff": {
+      "title": "Staff",
+      "add": "Add",
+      "colStaff": "Employee",
+      "colRole": "Role",
+      "roles": {
+        "admin": "Administrator",
+        "operator": "Operator",
+        "finance": "Finance"
+      }
+    },
+    "integrations": {
+      "empty": "Coming soon"
+    },
+    "footer": {
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "theme": {
+      "title": "Site theme",
+      "subtitle": "Preview a theme, then click Save to keep it.",
+      "groups": {
+        "default": "Default",
+        "men": "For men",
+        "women": "For women"
+      },
+      "names": {
+        "default": "Default (yellow)",
+        "green": "Green",
+        "teal": "Shiny teal",
+        "old-money": "Old Money",
+        "olive-bone": "Olive & Bone",
+        "plum": "Plum"
+      },
+      "saved": "Theme saved.",
+      "saveError": "Could not save the theme. Check browser storage permissions."
+    },
+    "fonts": {
+      "title": "Panel font",
+      "subtitle": "Choose a clear, professional font for the whole panel.",
+      "sample": "Clear. Precise. Reliable.",
+      "saved": "Your selection is applied and saved automatically.",
+      "descriptions": {
+        "onest": "Quiet and modern — compact, softly shaped letters.",
+        "montserrat": "Geometric and confident — wide, distinctive letters.",
+        "lora": "Elegant and classic — fine strokes and graceful serifs.",
+        "robotoslab": "Distinctive and assured — strong, square serifs.",
+        "golostext": "Clear and contemporary — crisp letters, effortless reading.",
+        "notoserif": "Elegant and composed — classic serifs with a rich character."
+      }
+    }
+  },
+  "stores": {
+    "title": "Stores",
+    "subtitle": "Manage partner stores and restaurants",
+    "import": "Import",
+    "add": "Add store",
+    "searchPlaceholder": "Search by store name or address...",
+    "stats": {
+      "total": "Total stores",
+      "active": "Active",
+      "moderation": "In moderation",
+      "newMonth": "New this month"
+    },
+    "categories": {
+      "all": "All",
+      "market": "Market",
+      "pharmacy": "Pharmacy",
+      "household": "Household",
+      "restaurant": "Restaurant",
+      "cafe": "Cafe",
+      "bar": "Bar",
+      "bakery": "Bakery",
+      "flowers": "Flowers",
+      "electronics": "Electronics"
+    },
+    "filters": {
+      "region": "Region",
+      "status": "Status",
+      "sort": "Sort"
+    },
+    "headers": {
+      "store": "Store",
+      "type": "Type",
+      "products": "Products",
+      "ordersToday": "Orders today",
+      "rating": "Rating",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "moderation": "In moderation",
+      "stopped": "Stopped"
+    }
+  },
+  "orders": {
+    "stats": {
+      "today": "Today's orders",
+      "progress": "In progress",
+      "done": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "tabs": {
+      "all": "All",
+      "taxi": "Taxi",
+      "courier": "Courier",
+      "store": "Store"
+    },
+    "searchPlaceholder": "Order ID, customer or address...",
+    "date": "Today",
+    "export": "Export",
+    "headers": {
+      "id": "ID",
+      "client": "Customer",
+      "type": "Type",
+      "route": "Route",
+      "courier": "Driver",
+      "amount": "Amount",
+      "time": "Time",
+      "status": "Status"
+    },
+    "types": {
+      "taxi": "Taxi",
+      "courier": "Courier",
+      "store": "Store"
+    },
+    "status": {
+      "done": "Completed",
+      "progress": "In progress",
+      "new": "Collecting",
+      "cancel": "Cancelled"
+    },
+    "footer": {
+      "showing": "Showing {{from}}-{{to}} of {{total}} orders"
+    },
+    "pagination": {
+      "prev": "Back",
+      "next": "Next"
+    },
+    "allStates": "All",
+    "empty": "No orders found",
+    "colTime": "Time",
+    "colType": "Type",
+    "colClient": "Client / Vehicle",
+    "colPrice": "Price",
+    "colState": "State",
+    "colActions": "Actions",
+    "assign": "Assign",
+    "cancel": "Cancel",
+    "assignTitle": "Assign driver",
+    "cancelTitle": "Cancel order",
+    "assignedOk": "Driver assigned",
+    "cancelledOk": "Order cancelled"
+  },
+  "clients": {
+    "stats": {
+      "total": "Total customers",
+      "newMonth": "New this month",
+      "active": "Active (30 days)",
+      "blocked": "Blocked"
+    },
+    "tabs": {
+      "all": "All",
+      "active": "Active",
+      "new": "New",
+      "blocked": "Blocked"
+    },
+    "searchPlaceholder": "Search by name or phone...",
+    "sort": {
+      "label": "Sort:",
+      "orders": "Most orders",
+      "spend": "Highest spend",
+      "rating": "Top rated"
+    },
+    "export": "Export",
+    "headers": {
+      "client": "Customer",
+      "phone": "Phone",
+      "orders": "Orders",
+      "spend": "Total spent",
+      "lastOrder": "Last order",
+      "rating": "Rating",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "vip": "VIP",
+      "new": "New",
+      "blocked": "Blocked"
+    },
+    "units": {
+      "mln": "M UZS",
+      "thousand": "K UZS"
+    },
+    "when": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "footer": {
+      "showing": "Showing {{from}}-{{to}} of {{total}} customers"
+    },
+    "pagination": {
+      "prev": "Back",
+      "next": "Next"
+    }
+  },
+  "storeFlow": {
+    "newStoreTitle": "Add a new store",
+    "newStore": "New store",
+    "importTitle": "Import",
+    "step": "Step",
+    "basic": "Basic information",
+    "location": "Address & hours",
+    "documents": "Documents",
+    "products": "Products",
+    "storeType": "Store type",
+    "typeHint": "For markets, pharmacies, restaurants, bars and more",
+    "other": "Other",
+    "name": "Name",
+    "legalName": "Legal name",
+    "taxId": "Tax ID",
+    "phone": "Phone number",
+    "address": "Address",
+    "addressPlaceholder": "12 Bunyodkor Avenue, Chilonzor",
+    "taxHint": "Enter a 9-digit tax ID",
+    "hours": "Opening hours",
+    "commission": "Commission (%)",
+    "minimum": "Minimum order (UZS)",
+    "region": "Region",
+    "delivery": "Delivery time (min)",
+    "coordinates": "Location coordinates",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "locationHint": "Set the address, opening hours and delivery time.",
+    "documentsHint": "Select a registration document or license.",
+    "uploadDocuments": "Select documents",
+    "optional": "Optional",
+    "documentLocal": "Only filenames are saved for now. Uploading document contents requires a backend connection.",
+    "remove": "Remove",
+    "productsHint": "Save the store, then upload products from Import.",
+    "productsNote": "Products / menu notes",
+    "productsNoteHint": "A short description of the range or menu...",
+    "localOnly": "Data is saved in this browser. Server sync is not connected.",
+    "saveFailed": "Could not save. Browser storage is full or blocked.",
+    "draftSaved": "Draft saved.",
+    "storeCreated": "Store added with moderation status.",
+    "saveDraft": "Save draft",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next step",
+    "create": "Save store",
+    "preview": "App preview",
+    "live": "Live",
+    "cover": "Cover",
+    "logo": "Logo",
+    "branding": "Logo & cover",
+    "new": "New",
+    "minutes": "min",
+    "min": "Min",
+    "completion": "Completion",
+    "imageLimit": "PNG, JPG or WebP · up to 1 MB each",
+    "uploadStep": "Upload file",
+    "mapStep": "Map columns",
+    "reviewStep": "Review",
+    "importStep": "Import",
+    "targetStore": "Store",
+    "uploadedFile": "Uploaded file",
+    "rows": "rows",
+    "loading": "Loading…",
+    "replaceFile": "Replace file",
+    "uploadFile": "Upload file",
+    "fileLimit": "Up to 20 MB · 5,000 rows",
+    "template": "Download template",
+    "templateFailed": "Could not create template. Please try again.",
+    "otherSources": "Other sources",
+    "copyStore": "Copy from another store",
+    "byLink": "From a spreadsheet link",
+    "sync": "Automatic sync",
+    "quickCopy": "For store branches",
+    "sheetsHint": "Download an XLSX or CSV from Google Sheets and upload it here.",
+    "apiHint": "1C / API sync requires a backend integration.",
+    "copyHint": "Export a products file from the source store, then upload it here.",
+    "uploadTitle": "Import your data",
+    "uploadHint": "Choose an Excel or CSV file. Map columns and review rows before confirming the import.",
+    "mappingHint": "Match file columns to the destination fields",
+    "mapped": "mapped",
+    "skipColumn": "Skip column",
+    "requiredColumns": "Required fields",
+    "reviewHint": "Invalid rows will be skipped. Confirm the valid rows.",
+    "result": "Result",
+    "firstFifty": "Showing the first 50 rows. All rows were validated.",
+    "importDone": "Import complete",
+    "importedRows": "rows saved",
+    "anotherImport": "Import another file",
+    "totalRows": "Total rows",
+    "valid": "Valid",
+    "invalid": "Invalid",
+    "categoriesCount": "Categories",
+    "skipInvalid": "invalid rows will be skipped",
+    "ready": "Ready to review",
+    "importAction": "Import",
+    "category": "Category",
+    "price": "Price",
+    "stock": "Stock",
+    "barcode": "Barcode",
+    "image": "Image URL",
+    "note": "Note",
+    "required": "Required field is missing",
+    "invalidNumber": "Invalid price or stock",
+    "invalidUrl": "Invalid image URL",
+    "invalidTaxId": "Tax ID must have 9 digits",
+    "invalidPhone": "Invalid phone number",
+    "invalidFile": "Could not read the file. Choose a valid XLSX or CSV.",
+    "fileType": "Only .xlsx and .csv files are supported.",
+    "emptyFile": "The file needs a header and at least one data row.",
+    "fileTooLarge": "File must be 20 MB or smaller.",
+    "tooManyRows": "Use at most 5,000 rows and 100 columns.",
+    "importTypes": {
+      "products": "Products",
+      "menu": "Menu (restaurant/café)",
+      "medicines": "Medicines",
+      "categories": "Categories",
+      "inventory": "Price & stock",
+      "stores": "Stores"
+    }
+  },
+  "dashboard": {
+    "unitCount": "{{value}}",
+    "unitMln": "{{value}} mln UZS",
+    "vsYesterday": "vs yesterday",
+    "vsLastWeek": "vs last week",
+    "vsTarget": "vs target",
+    "stats": {
+      "activeDrivers": "Active drivers",
+      "activeCouriers": "Active couriers",
+      "totalOrders": "Total orders today",
+      "dailyRevenue": "Daily revenue"
+    },
+    "chart": {
+      "title": "Revenue dynamics (Weekly)",
+      "subtitle": "Total income and order volume",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "days": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "recent": {
+      "title": "Recent activity",
+      "viewAll": "View all →",
+      "time": "Time",
+      "type": "Type",
+      "description": "Description",
+      "status": "Status"
+    },
+    "types": {
+      "taxi": "Taxi",
+      "courier": "Courier"
+    },
+    "statuses": {
+      "completed": "Completed",
+      "inProgress": "In progress",
+      "cancelled": "Cancelled"
+    }
+  },
+  "drivers": {
+    "searchPlaceholder": "Search by name or vehicle number...",
+    "filters": {
+      "all": "All",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "sortLabel": "Sort: {{value}}",
+    "sortRating": "Rating",
+    "addDriver": "New driver",
+    "columns": {
+      "name": "Full name",
+      "phone": "Phone number",
+      "car": "Car model and plate number",
+      "status": "Status",
+      "rating": "Rating",
+      "actions": "Actions"
+    },
+    "statuses": {
+      "online": "Online",
+      "busy": "Busy",
+      "offline": "Offline"
+    },
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "showing": "Showing {{from}}-{{to}} of {{total}} drivers",
+    "prev": "Back",
+    "next": "Next"
+  },
+  "driverDetail": {
+    "id": "ID: {{id}}",
+    "phone": "Phone number",
+    "email": "Email",
+    "car": "Car model & plate",
+    "edit": "Edit",
+    "block": "Block",
+    "stats": {
+      "totalOrders": "Total orders",
+      "totalIncome": "Total income",
+      "avgRating": "Average rating"
+    },
+    "documents": {
+      "title": "Documents and permits",
+      "license": "Driver's license",
+      "passport": "Passport copy (ID)",
+      "uploaded": "Uploaded: {{date}}",
+      "download": "Download"
+    },
+    "trips": {
+      "title": "Recent trips",
+      "date": "Date/Time",
+      "from": "Pickup address",
+      "to": "Drop-off address",
+      "price": "Price",
+      "status": "Status",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    }
+  },
+  "support": {
+    "title": "Tickets",
+    "tabs": {
+      "open": "Open",
+      "inProgress": "In progress",
+      "closed": "Closed"
+    },
+    "searchPlaceholder": "Name, ID or subject...",
+    "tags": {
+      "driver": "Driver",
+      "courier": "Courier",
+      "client": "Client",
+      "store": "Store"
+    },
+    "today": "Today",
+    "ticket": "Ticket",
+    "close": "Close",
+    "profile": "Profile",
+    "call": "Call",
+    "block": "Block",
+    "typing": "{{name}} is typing...",
+    "paymentSent": "Payment {{id}} was sent to the finance department",
+    "quick": {
+      "checking": "Checking ⏳",
+      "until": "By 18:00 today",
+      "resolved": "Thanks, resolved ✅"
+    },
+    "messagePlaceholder": "Write a message...",
+    "info": {
+      "title": "Ticket",
+      "id": "ID",
+      "subject": "Subject",
+      "opened": "Opened",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "high": "High",
+      "relatedTrip": "Related trip"
+    }
+  },
+  "addDriver": {
+    "title": "Pending applications",
+    "filterAll": "All ({{value}})",
+    "columns": {
+      "name": "Full name",
+      "phone": "Phone",
+      "documents": "Documents",
+      "actions": "Actions"
+    },
+    "docs": "{{value}} documents",
+    "reject": "Reject",
+    "approve": "Approve",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "panel": {
+      "title": "Document review",
+      "license": "Driver's license (category AB)",
+      "clickToView": "Click to view",
+      "licenseNote": "Valid: expires in 2030",
+      "passport": "Passport / ID Card",
+      "passportNote": "Verified: 01-1049283-92 submitted"
+    }
+  },
+  "login": {
+    "title": "Sign in to admin panel",
+    "subtitle": "Sign in with email, password and authenticator code",
+    "email": "Email",
+    "password": "Password",
+    "totp": "Authenticator code (6 digits)",
+    "submit": "Sign in",
+    "testMode": "Enter test mode",
+    "testHint": "Demo data without signing in",
+    "signingIn": "Signing in…",
+    "errorGeneric": "Sign-in failed",
+    "errorIp": "This IP is not on the ops allow-list. Ask the backend team to open access.",
+    "logout": "Log out",
+    "demoBadge": "TEST MODE"
+  },
+  "tariffs": {
+    "title": "Tariffs",
+    "subtitle": "A tariff change is saved as a new version and takes effect immediately. Orders already accepted keep their price.",
+    "region": "Region",
+    "serviceType": "Service type",
+    "newVersion": "New version",
+    "current": "Current tariff",
+    "history": "History",
+    "historyEmpty": "No closed versions",
+    "noRegion": "No region is assigned to you. Contact your administrator.",
+    "adminRegionTitle": "Admin: pick a region UUID",
+    "adminRegionHint": "Your regionScope is empty. Pick the staging Yangiyer UUID or paste another — the tariff catalog loads for that region.",
+    "regionUuidPlaceholder": "Region UUID (e.g. 01a24bc8-…)",
+    "applyRegion": "Apply",
+    "invalidRegion": "Invalid UUID format.",
+    "regionApplied": "Region selected.",
+    "pickRegionFirst": "Pick a region first.",
+    "noServiceTypes": "No service types found for this region.",
+    "forbidden": "You are not allowed to manage tariffs.",
+    "loading": "Loading…",
+    "loadError": "Could not load data",
+    "retry": "Retry",
+    "empty": "No tariff for this service yet",
+    "emptyHint": "Press “New version” to create the first one.",
+    "saved": "Tariff saved. The new version is in effect now.",
+    "disabled": "disabled",
+    "currency": "soʻm",
+    "none": "—",
+    "validFrom": "Started",
+    "validTo": "Ended",
+    "holidaysCount": "{{n}} days",
+    "kind": {
+      "zone_matrix": "Zone matrix",
+      "per_km": "Per kilometre"
+    },
+    "fields": {
+      "kind": "Pricing method",
+      "base": "Base fare",
+      "perKm": "Price per km",
+      "perMin": "Price per minute",
+      "minFare": "Minimum fare",
+      "rounding": "Rounding step",
+      "holidayPct": "Holiday surcharge, %",
+      "night": "Night tariff",
+      "nightFrom": "Night from",
+      "nightTo": "Night to",
+      "nightPct": "Night surcharge, %",
+      "holidays": "Holiday dates",
+      "addHoliday": "Add",
+      "removeHoliday": "Remove",
+      "matrix": "Prices between zones",
+      "matrixHint": "Enter a price for every pair. Rows are from, columns are to.",
+      "matrixFrom": "From ↓ · To →"
+    },
+    "actions": {
+      "review": "Review",
+      "cancel": "Cancel"
+    },
+    "confirm": {
+      "title": "Confirm tariff",
+      "createMode": "The first tariff for this service will be created.",
+      "editMode": "The current version will be closed and the new one takes effect immediately.",
+      "summary": "New values",
+      "totp": "Authenticator code",
+      "totpHint": "Sensitive action: enter the 6-digit code again.",
+      "submit": "Confirm and save",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "required": "Required field",
+      "integer": "Whole numbers only",
+      "percent": "0 to 100, at most two decimal places",
+      "range": "From {{min}} to {{max}}",
+      "time": "Use HH:MM format",
+      "sameTime": "Start and end cannot be the same",
+      "date": "Invalid date (YYYY-MM-DD)",
+      "holidaysTooMany": "No more than 366 holiday dates",
+      "holidayDuplicate": "This date is already added",
+      "noZones": "The region has no zones, so the zone matrix cannot be saved",
+      "tooManyZones": "No more than 50 zones",
+      "conflict": "The tariff was changed elsewhere. The list was refreshed; review and save again.",
+      "stepUp": "The code is wrong or expired. Enter your authenticator code again.",
+      "unauthenticated": "The code or session is invalid. Check the code or sign in again.",
+      "forbidden": "You are not allowed to do this.",
+      "regionScope": "This region is not assigned to you.",
+      "rateLimit": "Too many requests. Try again in {{sec}} s.",
+      "validation": "Invalid data. Check the fields.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "map": {
+    "loading": "Loading map…",
+    "forbidden": "Requires operator, supervisor, or admin role to view the map.",
+    "region": "Region",
+    "allRegions": "All regions",
+    "searchPlaceholder": "Search by name, plate, or mode…",
+    "showZones": "Zones ({{count}})",
+    "updated": "Updated: {{time}}",
+    "recenter": "Yangiyer",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "onlineTitle": "Online drivers",
+    "gpsCount": "With GPS: {{gps}} / {{total}}",
+    "empty": "No drivers online right now",
+    "hasGps": "GPS available",
+    "noGps": "No GPS coordinates"
+  },
+  "driversOps": {
+    "searchPlaceholder": "Search by name or phone…",
+    "empty": "No drivers found",
+    "colName": "Name",
+    "colPhone": "Phone",
+    "colStatus": "Status",
+    "colShift": "Shift",
+    "colCreated": "Created",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockTitle": "Block driver",
+    "reasonPlaceholder": "Reason for blocking (min 3 chars)",
+    "blockedOk": "Driver blocked",
+    "unblockedOk": "Driver unblocked"
+  },
+  "supportOps": {
+    "empty": "No disputes found",
+    "colCategory": "Category",
+    "colSubject": "Order",
+    "colOutcome": "Outcome"
+  },
+  "common": {
+    "apiPendingTitle": "No data",
+    "apiPending": "This section is not connected to the backend yet. Mock data was removed."
+  }
+}

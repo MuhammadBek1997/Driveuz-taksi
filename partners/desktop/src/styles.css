@@ -1,0 +1,100 @@
+:root {
+  color: #111827;
+  background: #f8fafc;
+  font-family: Inter, Segoe UI, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+button, input {
+  font: inherit;
+}
+
+button {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+button.danger { background: #dc5252; color: #fff; border-color: #dc5252; }
+button.on { background: #172554; color: #fff; border-color: #172554; }
+
+.login {
+  max-width: 420px;
+  margin: 64px auto;
+  display: grid;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.login h1 { margin: 0; color: #172554; }
+.muted { color: #64748b; }
+.error { color: #dc5252; }
+
+label { display: grid; gap: 8px; }
+
+input {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.phone { display: flex; align-items: center; gap: 8px; }
+.phone input { flex: 1; }
+.roles { display: flex; gap: 8px; }
+
+.desk { min-height: 100vh; display: grid; grid-template-rows: auto auto 1fr; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+header strong { display: block; color: #172554; }
+header span { color: #64748b; font-size: 14px; }
+.header-actions { display: flex; gap: 8px; }
+
+.banner { margin: 12px 20px 0; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+.banner.alert { background: #fef2f2; color: #dc5252; }
+.banner.warn { background: #fef3c7; color: #92400e; }
+
+.body {
+  display: grid;
+  grid-template-columns: 260px minmax(320px, 1fr) 280px;
+  gap: 16px;
+  padding: 16px 20px 24px;
+  min-height: 0;
+}
+
+@media (max-width: 1080px) {
+  .body { grid-template-columns: 1fr; }
+}
+
+aside, section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.order {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.order small, article small, .stock small, aside small { display: block; color: #64748b; }
+
+article h2, aside h2 { margin: 0 0 8px; }
+ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+li, .stock { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Staging test hooks",
+  "description": "Только staging (/v1/test/*). В production выключены feature-флагом и закрыты сетевым ACL.",
+  "$defs": {
+    "TestClockRequest": {
+      "description": "С 0.4.2-draft (Q-81): ровно одно из offsetSec (сдвиг) или freezeAt (заморозить часы приложения на моменте). Меняет только часы приложения на staging; системное время VM и chrony не трогаются. Сброс — DELETE /v1/test/clock",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "offsetSec": {
+              "type": "integer",
+              "minimum": -604800,
+              "maximum": 2592000,
+              "description": "Сдвиг часов приложения"
+            }
+          },
+          "required": [
+            "offsetSec"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "freezeAt": {
+              "$ref": "common.json#/$defs/Timestamp",
+              "description": "Часы приложения стоят на этом моменте до сброса"
+            }
+          },
+          "required": [
+            "freezeAt"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TestClockState": {
+      "type": "object",
+      "properties": {
+        "serverTime": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "offsetSec": {
+          "type": "integer"
+        },
+        "frozenAt": {
+          "$ref": "common.json#/$defs/NullableTimestamp",
+          "description": "С 0.4.2-draft: момент заморозки или null"
+        }
+      },
+      "required": [
+        "serverTime",
+        "offsetSec"
+      ]
+    },
+    "TestFaultRequest": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/v1/",
+          "maxLength": 200,
+          "description": "Шаблон пути, например /v1/orders"
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 599
+        },
+        "delayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "method",
+        "path",
+        "status",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "TestFault": {
+      "type": "object",
+      "properties": {
+        "faultId": {
+          "$ref": "common.json#/$defs/Uuid"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "delayMs": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "faultId",
+        "method",
+        "path",
+        "status",
+        "remaining"
+      ]
+    },
+    "TestOutboxItem": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": [
+            "push",
+            "sms"
+          ]
+        },
+        "userId": {
+          "$ref": "common.json#/$defs/Uuid"
+        },
+        "to": {
+          "type": "string",
+          "description": "Тестовый номер или push-токен"
+        },
+        "template": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "description": "Текст как отправлен, кроме секретов: код вручения (шаблон handover_code) маскируется целиком — 4 цифры заменены на «****». Код для теста берётся из представления отправителя (GET /v1/orders/{orderId} → handoverCode.code). OTP входа на тестовых номерах staging не маскируется"
+        },
+        "data": {
+          "type": "object"
+        },
+        "sentAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "channel",
+        "text",
+        "sentAt"
+      ],
+      "description": "Запись outbox staging. Код вручения в text замаскирован (****); сверить SMS получателя с кодом отправителя по outbox нельзя"
+    },
+    "TestOutbox": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestOutboxItem"
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "TestConfig": {
+      "type": "object",
+      "properties": {
+        "operatorUnlockLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Сколько разблокировок кода вручения на заказ доступно роли operator (считаются все разблокировки заказа любой ролью). Env OPERATOR_UNLOCK_LIMIT, по умолчанию 1 (одинаково на staging и production; меняется только PR в конфигурацию деплоя)"
+        },
+        "timeoutsSec": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Действующие таймауты §6.4 в секундах; ключи — как в state-machine.json#/timeoutsSec"
+        },
+        "intercity": {
+          "type": "object",
+          "description": "С 0.4.2-draft (N-27). Действующие таймауты и лимиты межгорода; значения по умолчанию — state-machine.json#/intercity, переопределяются только .env деплоя через PR (как OPERATOR_UNLOCK_LIMIT)",
+          "properties": {
+            "timeoutsSec": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "timeoutsSec",
+            "limits"
+          ]
+        },
+        "rateLimits": {
+          "type": "object",
+          "description": "С 0.4.2-draft (правка внутри версии). Действующие лимиты: operationId → массив ВСЕХ правил x-rate-limit этой операции (номер, устройство, пользователь, исполнитель, IP, попытки). kind rate — limit за windowSec; kind attempts — limit попыток на объект scope (код, заказ), windowSec = null. По умолчанию — значения x-rate-limit из openapi.yaml, переопределяются только .env деплоя через PR. Лимиты на пользователя, номер, устройство и исполнителя применяет API; Caddy держит только грубый per-IP лимит от флуда, намного выше пользовательских (NAT мобильных операторов). Учёт (Q-96): идемпотентный повтор (тот же clientActionId / Idempotency-Key, сохранённый ответ) не засчитывается; любой другой запрос, дошедший до лимитера, засчитывается, включая 4xx; ответы 429 не засчитываются. Окна (Q-97): скользящие; «в сутки» = windowSec 86400, не календарный день С 0.5.0-draft (ревью X): scope sharedOtpSms — один скользящий счётчик реально отправленных OTP-SMS на номер для requestOtp, requestDeletionOtp и startPublicDeletionRequest (10/86400 с); scope perSubnet — /24 IPv4 и /48 IPv6 (публичная форма удаления). kind attempts с scope perPhone — неверные коды на номер (lockout — поле otpLockout).",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "windowSec": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "Окно в секундах; null для kind attempts"
+                },
+                "scope": {
+                  "type": "string",
+                  "description": "Ключ из x-rate-limit: perPhone, perDevice, perUser, perExecutor, perIp, perRequestId, perOrder…"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "rate",
+                    "attempts"
+                  ]
+                }
+              },
+              "required": [
+                "limit",
+                "windowSec",
+                "scope",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "accountDeletion": {
+          "type": "object",
+          "description": "С 0.5.0-draft. Действующие настройки удаления аккаунта. Значения — из конфигурации деплоя (env) и, как остальное здесь, меняются только PR в конфигурацию: на staging льготный период укорачивают (например, до 600 с), чтобы QA не ждал 30 суток; production — 2592000 с (30 суток, решение S.I.A 05.12.2026). Без сокращения: сдвиг через POST /v1/test/clock (offsetSec ≥ graceSec) и следующий проход задания очистки (через purgeSweepIntervalSec). Задание читает часы приложения, не системные",
+          "properties": {
+            "graceSec": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Льготный период, с (по умолчанию 2592000 = 30 суток, решение S.I.A 05.12.2026); scheduledPurgeAt = requestedAt + graceSec"
+            },
+            "reminderBeforePurgeSec": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "За сколько до scheduledPurgeAt слать напоминание (по умолчанию 259200 = 3 суток, решение S.I.A 05.12.2026); если graceSec короче (staging), напоминание — в середине периода: min(reminderBeforePurgeSec, graceSec / 2)"
+            },
+            "purgeSweepIntervalSec": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Период прохода задания очистки pg-boss (production 3600, staging 30–60)"
+            },
+            "anonymisedRetentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Срок хранения обезличенных финансовых записей и согласий (по умолчанию 1825 = 5 лет, [ДОП]: подтвердить у юриста)"
+            }
+          },
+          "required": [
+            "graceSec",
+            "reminderBeforePurgeSec",
+            "purgeSweepIntervalSec",
+            "anonymisedRetentionDays"
+          ]
+        },
+        "smsBudget": {
+          "type": "object",
+          "description": "С 0.5.0-draft (ревью X 05.12.2026). Глобальный скользящий бюджет реально отправленных OTP-SMS (вход + удаление в приложении + публичная форма). «Пустые» ответы на неизвестный номер в бюджет не входят. Старт для пилота (Янгиер/Хаваст) — 5000 / 86400 с, правится .env через PR. Алерт при 80%; при 100% отсечка в порядке cutOrder: сначала публичная форма, затем requestDeletionOtp, вход (requestOtp) режется последним. Входит в общий бюджет SMS платформы (не только OTP).",
+          "properties": {
+            "otpDaily": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Потолок реально отправленных OTP-SMS за windowSec (пилот 5000)"
+            },
+            "windowSec": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Скользящее окно, 86400"
+            },
+            "alertPercent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Порог алерта, 80"
+            },
+            "cutOrder": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "operationId в порядке отсечки при 100%"
+            }
+          },
+          "required": [
+            "otpDaily",
+            "windowSec",
+            "alertPercent",
+            "cutOrder"
+          ],
+          "additionalProperties": false
+        },
+        "otpLockout": {
+          "type": "object",
+          "description": "С 0.5.0-draft (ревью X 05.12.2026, O-4). Ступенчатая блокировка номера после неверных OTP. Счётчики и блокировки разделены по цели (login, deletion_app, deletion_web) и не глушат друг друга. 5 попыток на requestId; 10 неверных за скользящие 15 мин на номер по этой цели → lockSec[0], повтор в том же окне после снятия → lockSec[1], затем lockSec[2]. Ответ — 429 OTP_ATTEMPTS_EXCEEDED, Retry-After и details.retryAfterSec. Алерт, если по сервису много неверных кодов за alertWindowSec.",
+          "properties": {
+            "wrongAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Неверных попыток на номер за windowSec, 10"
+            },
+            "windowSec": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Окно подсчёта, 900 (15 мин)"
+            },
+            "lockSec": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Ступени блокировки в секундах: 3600, 21600, 86400 (1 ч, 6 ч, 24 ч)"
+            },
+            "perRequestIdAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Попыток на один requestId, 5"
+            },
+            "alertWindowSec": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Окно алерта по сервису, 300"
+            }
+          },
+          "required": [
+            "wrongAttempts",
+            "windowSec",
+            "lockSec",
+            "perRequestIdAttempts"
+          ],
+          "additionalProperties": false
+        },
+        "otpResendBackoffSec": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "description": "С 0.5.0-draft (ревью X 05.12.2026). Экспоненциальный cooldown повторной отправки OTP-SMS (секунды): 60, 120, 240, 900. Значение resendAfterSec в OtpRequestResult берётся из этой последовательности. Одинаково для requestOtp, requestDeletionOtp и startPublicDeletionRequest."
+        }
+      },
+      "required": [
+        "operatorUnlockLimit"
+      ],
+      "description": "Действующие настройки сервера staging (только чтение). Значения берутся из конфигурации деплоя (env), в БД и в админке не хранятся и не меняются; новые настройки добавляются новыми необязательными полями"
+    },
+    "TestDepsRequest": {
+      "type": "object",
+      "properties": {
+        "nominatim": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "osrm": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "TestDepsState": {
+      "type": "object",
+      "properties": {
+        "nominatim": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "osrm": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ]
+        }
+      },
+      "required": [
+        "nominatim",
+        "osrm"
+      ]
+    }
+  }
+}

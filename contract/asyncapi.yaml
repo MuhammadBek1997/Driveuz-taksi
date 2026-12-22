@@ -1,0 +1,1834 @@
+# Zoomer realtime — AsyncAPI 3.0. Схемы — в schemas/ws/ (общие с openapi.yaml).
+asyncapi: 3.0.0
+info:
+  title: Zoomer realtime WebSocket
+  version: 0.5.0-draft
+  description: >-
+    Машиночитаемая версия §5 api-ws-contract-draft.md (v0.3.2). Документ описывает **backend** (send — сервер→клиент, receive —
+    клиент→сервер).
+
+
+    - Транспорт: чистый WebSocket (RFC 6455), один канал на приложение, JSON-кадры в конверте {v, type, id, seq?, ts, corrId?, payload}.
+
+    - Авторизация: первым кадром `auth` за 10 с (токен не в query string). До auth любой другой кадр → 4401. Подписок нет.
+
+    - seq: есть у ВСЕХ событий, адресованных пользователю (x-stateful: true): order.status, order.updated, order.message, order.offer,
+    order.offer.revoked, executor.state, notice, account.deletion (с 0.5.0-draft). Один монотонный поток на пользователя (общий для устройств), начинается с 1. Нет у
+    служебных кадров и driver.location. Пропуск seq или `sync.required` → GET /v1/me/state.
+
+    - **Правило событий заказа:** любая смена статуса (включая открытие спора → disputed и его решение disputed → итоговый статус) приходит
+    ТОЛЬКО как order.status с version+1. order.updated — только нестатусные изменения (changes не содержит
+    status/prevStatus/statusChangedAt; ETA, фото, callState/chatState, состояние вручения и новый код, своя жалоба myComplaint — без смены
+    version). Патч changes: объекты сливаются рекурсивно, массивы заменяются целиком. Новый код вручения (повторная отправка или
+    разблокировка персоналом) — changes.handoverCode полным объектом и только в кадре отправителя; курьеру — только changes.handover и
+    allowedActions, кода нет никогда (с 0.3.1).
+
+    Применение order.message (upsert по message.id), executor.state (замена целиком), driver.location (по ts) — там же. Полное правило —
+    §5.4 api-ws-contract-draft.md.
+
+    - Спор по доставке: обе стороны (отправитель и курьер) получают order.status (status = disputed, version+1) и затем order.status при
+    решении; курьер — executor.state (reason dispute, с seq) + push; блок виден в /v1/me/state (executor.blockReason). Соединение при
+    блокировке остаётся открытым: снятие блока приходит executor.state (reason unblocked); 4403 — только отзыв сессии.
+
+    - Время: hello.serverTime (и pong.serverTime, /v1/me/state.serverTime, HTTP Date) — основа serverOffset. Дедлайны (claimDeadlineAt,
+    chatClosesAt, callAvailableUntil, handoverCode.resendAvailableAt, expiresAt) считает сервер; клиент только показывает их с поправкой.
+
+    - - Удаление аккаунта (с 0.5.0-draft): состояние запроса — событие account.deletion (с seq, при запросе, за reminderBeforePurgeSec до очистки, при отсрочке из-за блокеров и при отмене); источник истины — GET /v1/me/deletion. При запросе все сессии, кроме текущей, закрываются кодом 4403; при завершении очистки — все (кадра нет).
+
+    - Все команды, меняющие состояние, идут через REST (openapi.yaml). WS — только события, ack, ping и поток координат. Ошибки после auth —
+    кадр `error` {code, message, refType?, refId?} в payload; соединение остаётся открытым (кроме UNSUPPORTED_VERSION).
+
+    - Канал персонала /v1/ops/ws (opsRealtime, с 0.3.2): только ops-токены; единственное событие — ops.complaint.created для supervisor
+    и admin (без seq). Приложения (пассажир, исполнитель) этот канал и это событие не получают никогда.
+
+    - Коды закрытия и ошибки WS — расширения канала x-close-codes и x-ws-errors; сценарии — examples/ws/scenarios.json.
+
+    - Переподключение: backoff 1→2→4→8→16→30 с с full jitter, сброс после 60 с стабильной связи; после 3 неудач — REST fallback (опрос
+    /v1/me/state каждые 5–10 с).
+defaultContentType: application/json
+servers:
+  production:
+    host: api.driveuz.uz
+    protocol: wss
+    description: production
+  staging:
+    host: api.staging.driveuz.uz
+    protocol: wss
+    description: staging
+channels:
+  realtime:
+    address: /v1/ws
+    title: Realtime
+    description: Единственный WS-канал приложения (пассажир или исполнитель). Событий персонала (ops.*) здесь нет.
+    messages:
+      hello:
+        $ref: '#/components/messages/hello'
+      order_status:
+        $ref: '#/components/messages/order_status'
+      order_updated:
+        $ref: '#/components/messages/order_updated'
+      order_message:
+        $ref: '#/components/messages/order_message'
+      driver_location:
+        $ref: '#/components/messages/driver_location'
+      order_offer:
+        $ref: '#/components/messages/order_offer'
+      order_offer_revoked:
+        $ref: '#/components/messages/order_offer_revoked'
+      intercity_bid:
+        $ref: '#/components/messages/intercity_bid'
+      intercity_bid_removed:
+        $ref: '#/components/messages/intercity_bid_removed'
+      intercity_request_new:
+        $ref: '#/components/messages/intercity_request_new'
+      intercity_request_closed:
+        $ref: '#/components/messages/intercity_request_closed'
+      intercity_bid_status:
+        $ref: '#/components/messages/intercity_bid_status'
+      trip_updated:
+        $ref: '#/components/messages/trip_updated'
+      booking_status:
+        $ref: '#/components/messages/booking_status'
+      executor_state:
+        $ref: '#/components/messages/executor_state'
+      notice:
+        $ref: '#/components/messages/notice'
+      account_deletion:
+        $ref: '#/components/messages/account_deletion'
+      sync_required:
+        $ref: '#/components/messages/sync_required'
+      ack:
+        $ref: '#/components/messages/ack'
+      error:
+        $ref: '#/components/messages/error'
+      pong:
+        $ref: '#/components/messages/pong'
+      auth_expiring:
+        $ref: '#/components/messages/auth_expiring'
+      auth_expired:
+        $ref: '#/components/messages/auth_expired'
+      client_auth:
+        $ref: '#/components/messages/client_auth'
+      client_ping:
+        $ref: '#/components/messages/client_ping'
+      client_ack:
+        $ref: '#/components/messages/client_ack'
+      client_driver_location:
+        $ref: '#/components/messages/client_driver_location'
+    x-auth-timeout-sec: 10
+    x-idle-timeout-sec: 60
+    x-error-frame-limit:
+      count: 10
+      perSec: 60
+      closeCode: 4400
+    x-close-codes:
+      '1012':
+        name: service_restart
+        reconnect: backoff
+        description: 'Рестарт сервера: переподключиться с backoff'
+      '4400':
+        name: protocol_error
+        reconnect: backoff
+        description: 'Ошибка протокола: неподдерживаемая v (после error UNSUPPORTED_VERSION) или более 10 кадров error за минуту'
+      '4401':
+        name: unauthorized
+        reconnect: after_refresh
+        description: Кадр до auth, нет auth за 10 с, неверный/истёкший токен, чужой повторный auth. Обновить токен (refresh) и переподключиться
+      '4403':
+        name: session_revoked
+        reconnect: never
+        description: >-
+          Только отзыв сессии (REFRESH_REUSED, logout, отзыв оператором; с 0.5.0-draft — запрос удаления аккаунта: все сессии, кроме текущей, и завершение очистки: все). Блокировка/приостановка исполнителя (dispute, blocked) соединение
+          НЕ закрывает — приходит executor.state. Не переподключаться — на экран входа
+      '4408':
+        name: idle_timeout
+        reconnect: immediate
+        description: 60 с без кадров от клиента
+      '4409':
+        name: replaced
+        reconnect: never
+        description: Вытеснено новым соединением с тем же deviceId
+      '4426':
+        name: upgrade_required
+        reconnect: never
+        description: Нужно обновить приложение (сохранён из v0.1)
+    x-ws-errors:
+      BAD_FRAME:
+        closes: false
+        description: Невалидный JSON или кадр не проходит схему (в т.ч. лишние поля, ack вперёд потока)
+      UNKNOWN_TYPE:
+        closes: false
+        description: Неизвестный type
+      COMMAND_NOT_SUPPORTED_OVER_WS:
+        closes: false
+        description: 'Команда по WS (см. x-ws-command-types): используйте REST'
+      UNSUPPORTED_VERSION:
+        closes: 4400
+        description: 'v ≠ 1: кадр error, затем закрытие 4400'
+    x-ws-command-types:
+      - order.create
+      - order.cancel
+      - order.action
+      - offer.accept
+      - offer.decline
+      - executor.online
+      - executor.offline
+      - executor.mode
+      - subscribe
+      - chat.send
+  opsRealtime:
+    address: /v1/ops/ws
+    title: Ops realtime
+    description: >-
+      С 0.3.2. Канал админки (персонал). Токен — ops JWT (aud = ops) в первом кадре auth (только accessToken; deviceId и appVersion не
+      нужны); токен приложения → 4401. Конверт, таймаут auth 10 с, ping/pong 20 с, простой 60 с → 4408, auth.expiring/auth.expired и
+      ошибки кадров — как в realtime; ответ на первый и повторный auth — ack (hello нет: нет seq и состояния для синхронизации); 4409 и
+      4426 не используются; 4403 — отзыв ops-сессии. Подписок нет. Единственное событие — ops.complaint.created, и только ролям supervisor
+      и admin; остальные ops-роли получают только служебные кадры. Без seq: источник истины — GET /v1/ops/complaints (после
+      переподключения админка перечитывает очередь). Никогда не отправляется в /v1/ws (пассажиру и исполнителю).
+    messages:
+      ops_complaint_created:
+        $ref: '#/components/messages/ops_complaint_created'
+      ack:
+        $ref: '#/components/messages/ack'
+      error:
+        $ref: '#/components/messages/error'
+      pong:
+        $ref: '#/components/messages/pong'
+      auth_expiring:
+        $ref: '#/components/messages/auth_expiring'
+      auth_expired:
+        $ref: '#/components/messages/auth_expired'
+      client_auth:
+        $ref: '#/components/messages/client_auth'
+      client_ping:
+        $ref: '#/components/messages/client_ping'
+    x-auth-timeout-sec: 10
+    x-idle-timeout-sec: 60
+    x-roles:
+      ops.complaint.created:
+        - supervisor
+        - admin
+operations:
+  receiveAuth:
+    action: receive
+    channel:
+      $ref: '#/channels/realtime'
+    title: auth
+    summary: Первый кадр клиента (≤ 10 с после открытия) или обновление токена той же сессии
+    description: >-
+      До auth любой другой кадр (включая ping) → закрытие 4401. Нет auth за 10 с, неверный или истёкший токен → 4401; устаревшее приложение
+      → 4426. Первый auth → hello (corrId = id auth). Повторный auth с новым accessToken того же userId и той же сессии → ack (corrId);
+      другой пользователь/сессия или отозванная сессия → 4401.
+    messages:
+      - $ref: '#/channels/realtime/messages/client_auth'
+    reply:
+      channel:
+        $ref: '#/channels/realtime'
+      messages:
+        - $ref: '#/channels/realtime/messages/hello'
+        - $ref: '#/channels/realtime/messages/ack'
+  receivePing:
+    action: receive
+    channel:
+      $ref: '#/channels/realtime'
+    title: ping
+    summary: Heartbeat каждые 20 с (pong.corrId = id ping); нет pong за 10 с → клиент переподключается; 60 с тишины клиента → сервер закрывает 4408
+    messages:
+      - $ref: '#/channels/realtime/messages/client_ping'
+    reply:
+      channel:
+        $ref: '#/channels/realtime'
+      messages:
+        - $ref: '#/channels/realtime/messages/pong'
+  receiveAck:
+    action: receive
+    channel:
+      $ref: '#/channels/realtime'
+    title: ack
+    summary: >-
+      Кумулятивное подтверждение событий с seq (upToSeq). upToSeq больше последнего отправленного → error BAD_FRAME. order.offer, не
+      подтверждённый за 3 с, дублируется push
+    messages:
+      - $ref: '#/channels/realtime/messages/client_ack'
+  receiveDriverLocation:
+    action: receive
+    channel:
+      $ref: '#/channels/realtime'
+    title: driver.location (client)
+    summary: >-
+      Координаты исполнителя: 1–20 точек; с заказом каждые 3–5 с, на линии без заказа 10–15 с. Сервер подтверждает ack примерно раз в 30 с.
+      Буфер > 20 точек или старше 60 с → POST /v1/executor/locations
+    messages:
+      - $ref: '#/channels/realtime/messages/client_driver_location'
+  send_order_status:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: order.status
+    summary: Статус заказа изменился
+    messages:
+      - $ref: '#/channels/realtime/messages/order_status'
+  send_order_updated:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: order.updated
+    summary: Изменение без смены статуса (цена, ETA, авто, опции, оплата, фото, вручение, callState/chatState); смена статуса — только order.status
+    messages:
+      - $ref: '#/channels/realtime/messages/order_updated'
+  send_order_message:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: order.message
+    summary: Новое сообщение чата заказа
+    messages:
+      - $ref: '#/channels/realtime/messages/order_message'
+  send_driver_location:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: driver.location
+    summary: Позиция исполнителя для пассажира (эфемерное, без seq)
+    messages:
+      - $ref: '#/channels/realtime/messages/driver_location'
+  send_order_offer:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: order.offer
+    summary: Предложение заказа исполнителю
+    messages:
+      - $ref: '#/channels/realtime/messages/order_offer'
+  send_order_offer_revoked:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: order.offer.revoked
+    summary: Предложение отозвано
+    messages:
+      - $ref: '#/channels/realtime/messages/order_offer_revoked'
+  send_intercity_bid:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: intercity.bid
+    summary: С 0.4.0-draft — автору запроса
+    messages:
+      - $ref: '#/channels/realtime/messages/intercity_bid'
+  send_intercity_bid_removed:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: intercity.bid.removed
+    summary: С 0.4.0-draft — автору запроса
+    messages:
+      - $ref: '#/channels/realtime/messages/intercity_bid_removed'
+  send_intercity_request_new:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: intercity.request.new
+    summary: С 0.4.0-draft — водителям межгорода (не зависит от режима смены)
+    messages:
+      - $ref: '#/channels/realtime/messages/intercity_request_new'
+  send_intercity_request_closed:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: intercity.request.closed
+    summary: С 0.4.0-draft — водителям, видевшим запрос
+    messages:
+      - $ref: '#/channels/realtime/messages/intercity_request_closed'
+  send_intercity_bid_status:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: intercity.bid.status
+    summary: С 0.4.0-draft — водителю ставки
+    messages:
+      - $ref: '#/channels/realtime/messages/intercity_bid_status'
+  send_trip_updated:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: trip.updated
+    summary: С 0.4.0-draft — водителю и пассажирам с бронью
+    messages:
+      - $ref: '#/channels/realtime/messages/trip_updated'
+  send_booking_status:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: booking.status
+    summary: С 0.4.0-draft — пассажиру и водителю брони
+    messages:
+      - $ref: '#/channels/realtime/messages/booking_status'
+  send_executor_state:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: executor.state
+    summary: Принудительное изменение состояния исполнителя
+    messages:
+      - $ref: '#/channels/realtime/messages/executor_state'
+  send_notice:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: notice
+    summary: Сообщение системы или оператора
+    messages:
+      - $ref: '#/channels/realtime/messages/notice'
+  send_account_deletion:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: account.deletion
+    summary: С 0.5.0-draft. Состояние запроса на удаление аккаунта
+    messages:
+      - $ref: '#/channels/realtime/messages/account_deletion'
+  send_sync_required:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: sync.required
+    summary: Клиент обязан вызвать GET /v1/me/state
+    messages:
+      - $ref: '#/channels/realtime/messages/sync_required'
+  send_ack:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: ack
+    summary: Подтверждение клиентского кадра (corrId = его id)
+    messages:
+      - $ref: '#/channels/realtime/messages/ack'
+  send_error:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: error
+    summary: Ошибка обработки клиентского кадра после auth (соединение остаётся открытым, кроме UNSUPPORTED_VERSION)
+    messages:
+      - $ref: '#/channels/realtime/messages/error'
+  send_auth_expiring:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: auth.expiring
+    summary: Токен истекает через 60 с
+    messages:
+      - $ref: '#/channels/realtime/messages/auth_expiring'
+  send_auth_expired:
+    action: send
+    channel:
+      $ref: '#/channels/realtime'
+    title: auth.expired
+    summary: Токен истёк; далее закрытие 4401
+    messages:
+      - $ref: '#/channels/realtime/messages/auth_expired'
+  receiveOpsAuth:
+    action: receive
+    channel:
+      $ref: '#/channels/opsRealtime'
+    title: auth (ops)
+    summary: Первый кадр админки (≤ 10 с) с ops-токеном или обновление токена той же ops-сессии; ответ — ack (corrId)
+    messages:
+      - $ref: '#/channels/opsRealtime/messages/client_auth'
+    reply:
+      channel:
+        $ref: '#/channels/opsRealtime'
+      messages:
+        - $ref: '#/channels/opsRealtime/messages/ack'
+  receiveOpsPing:
+    action: receive
+    channel:
+      $ref: '#/channels/opsRealtime'
+    title: ping (ops)
+    summary: Heartbeat каждые 20 с, как в realtime
+    messages:
+      - $ref: '#/channels/opsRealtime/messages/client_ping'
+    reply:
+      channel:
+        $ref: '#/channels/opsRealtime'
+      messages:
+        - $ref: '#/channels/opsRealtime/messages/pong'
+  send_ops_complaint_created:
+    action: send
+    channel:
+      $ref: '#/channels/opsRealtime'
+    title: ops.complaint.created
+    summary: Новая жалоба — сразу supervisor и admin (priority = high при harassment); подсказка, источник истины — GET /v1/ops/complaints
+    messages:
+      - $ref: '#/channels/opsRealtime/messages/ops_complaint_created'
+  send_ops_service_frames:
+    action: send
+    channel:
+      $ref: '#/channels/opsRealtime'
+    title: служебные кадры (ops)
+    summary: error, auth.expiring, auth.expired — как в realtime
+    messages:
+      - $ref: '#/channels/opsRealtime/messages/error'
+      - $ref: '#/channels/opsRealtime/messages/auth_expiring'
+      - $ref: '#/channels/opsRealtime/messages/auth_expired'
+components:
+  messages:
+    hello:
+      name: hello
+      title: hello
+      summary: Ответ на первый auth (corrId = id auth)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/HelloMessage
+      examples:
+        - name: hello
+          payload:
+            v: 1
+            type: hello
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            corrId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b2
+            payload:
+              userId: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+              role: client
+              serverTime: '2026-10-03T13:41:00.000Z'
+              lastSeq: 1042
+              heartbeatSec: 20
+              authTimeoutSec: 10
+              idleTimeoutSec: 60
+              location:
+                activeIntervalSec: 4
+                idleIntervalSec: 12
+    order_status:
+      name: order.status
+      title: order.status
+      summary: Статус заказа изменился
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OrderStatusMessage
+      examples:
+        - name: order_status
+          payload:
+            v: 1
+            type: order.status
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1043
+            ts: '2026-10-03T13:41:10.250Z'
+            corrId: c8a1d2e3-f4a5-4b6c-9d7e-8f9a0b1c2d3e
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              status: arrived
+              prevStatus: assigned
+              version: 5
+              at: '2026-10-03T13:41:10.000Z'
+              actor: executor
+              order:
+                view: client
+                id: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+                number: '48213'
+                type: taxi
+                source: app
+                createdBy:
+                  kind: passenger
+                  id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                status: arrived
+                version: 5
+                createdAt: '2026-10-03T13:38:20.000Z'
+                statusChangedAt: '2026-10-03T13:41:10.000Z'
+                pickup:
+                  location:
+                    lat: 40.27451
+                    lng: 68.82213
+                  landmark: Dehqon bozori
+                  zoneId: yangiyer-center
+                dropoff:
+                  location:
+                    lat: 40.26102
+                    lng: 68.80977
+                  landmark: 5-maktab ro'parasi
+                  zoneId: yangiyer-center
+                fare:
+                  quoted:
+                    amount: 12000
+                    currency: UZS
+                  final:
+                    amount: 12000
+                    currency: UZS
+                  tariff: standard
+                  pricing: fixed_zone
+                payment:
+                  method: cash
+                  status: pending
+                  payer: passenger
+                  amount:
+                    amount: 12000
+                    currency: UZS
+                driver:
+                  id: 0192e022-2b3c-7d4e-9f5a-6b7c8d9e0f12
+                  firstName: Akmal
+                  avatarUrl: https://cdn.driveuz.uz/a/0192e022-64.jpg
+                  rating: 4.9
+                  vehicle:
+                    model: Chevrolet Cobalt
+                    color: oq
+                    plate: 20 A 123 BC
+                  position:
+                    lat: 40.27011
+                    lng: 68.81892
+                    hdg: 75
+                    spd: 8.5
+                    ts: '2026-10-03T13:40:02.000Z'
+                  etaSec: 180
+                claimDeadlineAt: null
+                chatClosesAt: null
+                callAvailableUntil: null
+                complaintDeadlineAt: null
+                myComplaint: null
+                callState: available
+                chatState: available
+                allowedActions:
+                  - cancel
+                  - complain
+                  - call
+                  - send_message
+        - name: order_status_disputed
+          payload:
+            v: 1
+            type: order.status
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1060
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              status: disputed
+              prevStatus: completed
+              version: 8
+              at: '2026-10-04T05:00:00.000Z'
+              actor: client
+              reason: damaged
+              order:
+                view: client
+                id: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+                number: '48214'
+                type: delivery
+                source: app
+                createdBy:
+                  kind: passenger
+                  id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                status: disputed
+                version: 8
+                createdAt: '2026-10-03T13:41:00.000Z'
+                statusChangedAt: '2026-10-04T05:00:00.000Z'
+                pickup:
+                  location:
+                    lat: 40.27451
+                    lng: 68.82213
+                  landmark: Bozor, 12-do'kon
+                  zoneId: yangiyer-center
+                dropoff:
+                  location:
+                    lat: 40.2142
+                    lng: 68.8301
+                  landmark: Xovos, hokimiyat yonida
+                  zoneId: khavast
+                sender:
+                  name: Dilshod
+                  phone: '+998901234567'
+                recipient:
+                  name: Nodira
+                  phone: '+998939876543'
+                parcel:
+                  description: Hujjatlar papkasi
+                  category: documents
+                  sizeClass: S
+                  declaredValue:
+                    amount: 200000
+                    currency: UZS
+                handover:
+                  required: true
+                  issuedAt: '2026-10-04T03:52:00.000Z'
+                  smsSentAt: '2026-10-04T03:52:01.000Z'
+                  resendsLeft: 3
+                  attemptsLeft: 4
+                  locked: false
+                  verifiedAt: '2026-10-04T04:20:30.000Z'
+                  unlockCount: 0
+                fare:
+                  quoted:
+                    amount: 25000
+                    currency: UZS
+                  final:
+                    amount: 25000
+                    currency: UZS
+                  tariff: standard
+                  pricing: fixed_route
+                payment:
+                  method: cash
+                  status: pending
+                  payer: sender
+                  amount:
+                    amount: 25000
+                    currency: UZS
+                options:
+                  driverPreference:
+                    femaleDriver: true
+                comment: Qo'ng'iroq qiling
+                claimDeadlineAt: '2026-10-07T04:20:30.000Z'
+                chatClosesAt: '2026-10-04T04:50:30.000Z'
+                callAvailableUntil: '2026-10-04T04:50:30.000Z'
+                complaintDeadlineAt: '2026-10-07T04:20:30.000Z'
+                myComplaint: null
+                callState: unavailable
+                chatState: unavailable
+                allowedActions: []
+                driver:
+                  id: 0192e022-2b3c-7d4e-9f5a-6b7c8d9e0f12
+                  firstName: Akmal
+                  vehicle:
+                    model: Chevrolet Damas
+                    color: kulrang
+                    plate: 20 B 456 CD
+                  etaSec: 900
+                photos:
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e1
+                    kind: pickup
+                    uploadedAt: '2026-10-04T03:51:40.000Z'
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e2
+                    kind: dropoff
+                    uploadedAt: '2026-10-04T04:20:10.000Z'
+                completedAt: '2026-10-04T04:20:30.000Z'
+                dispute:
+                  status: open
+                  reason: damaged
+                  openedBy:
+                    kind: sender
+                    id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                  openedAt: '2026-10-04T05:00:00.000Z'
+                statusBeforeDispute: completed
+        - name: order_status_disputed_courier
+          payload:
+            v: 1
+            type: order.status
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 331
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              status: disputed
+              prevStatus: completed
+              version: 8
+              at: '2026-10-04T05:00:00.000Z'
+              actor: client
+              reason: damaged
+              order:
+                view: executor
+                id: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+                number: '48214'
+                type: delivery
+                source: app
+                createdBy:
+                  kind: passenger
+                  id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                status: disputed
+                version: 8
+                createdAt: '2026-10-03T13:41:00.000Z'
+                statusChangedAt: '2026-10-04T05:00:00.000Z'
+                pickup:
+                  location:
+                    lat: 40.27451
+                    lng: 68.82213
+                  landmark: Bozor, 12-do'kon
+                  zoneId: yangiyer-center
+                dropoff:
+                  location:
+                    lat: 40.2142
+                    lng: 68.8301
+                  landmark: Xovos, hokimiyat yonida
+                  zoneId: khavast
+                sender:
+                  name: Dilshod
+                  hasPhone: true
+                recipient:
+                  name: Nodira
+                  hasPhone: true
+                parcel:
+                  description: Hujjatlar papkasi
+                  category: documents
+                  sizeClass: S
+                  declaredValue:
+                    amount: 200000
+                    currency: UZS
+                handover:
+                  required: true
+                  issuedAt: '2026-10-04T03:52:00.000Z'
+                  smsSentAt: '2026-10-04T03:52:01.000Z'
+                  resendsLeft: 3
+                  attemptsLeft: 4
+                  locked: false
+                  verifiedAt: '2026-10-04T04:20:30.000Z'
+                  unlockCount: 0
+                fare:
+                  quoted:
+                    amount: 25000
+                    currency: UZS
+                  final:
+                    amount: 25000
+                    currency: UZS
+                  tariff: standard
+                  pricing: fixed_route
+                payment:
+                  method: cash
+                  status: pending
+                  payer: sender
+                  amount:
+                    amount: 25000
+                    currency: UZS
+                comment: Qo'ng'iroq qiling
+                claimDeadlineAt: '2026-10-07T04:20:30.000Z'
+                chatClosesAt: '2026-10-04T04:50:30.000Z'
+                callAvailableUntil: '2026-10-04T04:50:30.000Z'
+                complaintDeadlineAt: '2026-10-07T04:20:30.000Z'
+                myComplaint: null
+                callState: unavailable
+                chatState: unavailable
+                allowedActions: []
+                passenger:
+                  firstName: Dilshod
+                  hasApp: true
+                photos:
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e1
+                    kind: pickup
+                    uploadedAt: '2026-10-04T03:51:40.000Z'
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e2
+                    kind: dropoff
+                    uploadedAt: '2026-10-04T04:20:10.000Z'
+                completedAt: '2026-10-04T04:20:30.000Z'
+                dispute:
+                  status: open
+                  reason: damaged
+                  openedBy:
+                    kind: sender
+                    id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                  openedAt: '2026-10-04T05:00:00.000Z'
+                statusBeforeDispute: completed
+        - name: order_status_dispute_resolved
+          payload:
+            v: 1
+            type: order.status
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1061
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              status: completed
+              prevStatus: disputed
+              version: 9
+              at: '2026-10-04T06:00:00.000Z'
+              actor: operator
+              reason: courier_not_at_fault
+              order:
+                view: client
+                id: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+                number: '48214'
+                type: delivery
+                source: app
+                createdBy:
+                  kind: passenger
+                  id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                status: completed
+                version: 9
+                createdAt: '2026-10-03T13:41:00.000Z'
+                statusChangedAt: '2026-10-04T06:00:00.000Z'
+                pickup:
+                  location:
+                    lat: 40.27451
+                    lng: 68.82213
+                  landmark: Bozor, 12-do'kon
+                  zoneId: yangiyer-center
+                dropoff:
+                  location:
+                    lat: 40.2142
+                    lng: 68.8301
+                  landmark: Xovos, hokimiyat yonida
+                  zoneId: khavast
+                sender:
+                  name: Dilshod
+                  phone: '+998901234567'
+                recipient:
+                  name: Nodira
+                  phone: '+998939876543'
+                parcel:
+                  description: Hujjatlar papkasi
+                  category: documents
+                  sizeClass: S
+                  declaredValue:
+                    amount: 200000
+                    currency: UZS
+                handover:
+                  required: true
+                  issuedAt: '2026-10-04T03:52:00.000Z'
+                  smsSentAt: '2026-10-04T03:52:01.000Z'
+                  resendsLeft: 3
+                  attemptsLeft: 4
+                  locked: false
+                  verifiedAt: '2026-10-04T04:20:30.000Z'
+                  unlockCount: 0
+                fare:
+                  quoted:
+                    amount: 25000
+                    currency: UZS
+                  final:
+                    amount: 25000
+                    currency: UZS
+                  tariff: standard
+                  pricing: fixed_route
+                payment:
+                  method: cash
+                  status: pending
+                  payer: sender
+                  amount:
+                    amount: 25000
+                    currency: UZS
+                options:
+                  driverPreference:
+                    femaleDriver: true
+                comment: Qo'ng'iroq qiling
+                claimDeadlineAt: '2026-10-07T04:20:30.000Z'
+                chatClosesAt: '2026-10-04T04:50:30.000Z'
+                callAvailableUntil: '2026-10-04T04:50:30.000Z'
+                complaintDeadlineAt: '2026-10-07T04:20:30.000Z'
+                myComplaint: null
+                callState: closed
+                chatState: closed
+                allowedActions:
+                  - rate
+                  - complain
+                driver:
+                  id: 0192e022-2b3c-7d4e-9f5a-6b7c8d9e0f12
+                  firstName: Akmal
+                  vehicle:
+                    model: Chevrolet Damas
+                    color: kulrang
+                    plate: 20 B 456 CD
+                  etaSec: 900
+                photos:
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e1
+                    kind: pickup
+                    uploadedAt: '2026-10-04T03:51:40.000Z'
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e2
+                    kind: dropoff
+                    uploadedAt: '2026-10-04T04:20:10.000Z'
+                completedAt: '2026-10-04T04:20:30.000Z'
+                dispute:
+                  status: resolved
+                  reason: damaged
+                  openedBy:
+                    kind: sender
+                    id: 0192e011-1a2b-7c3d-8e4f-5a6b7c8d9e01
+                  openedAt: '2026-10-04T05:00:00.000Z'
+                  outcome: courier_not_at_fault
+                  resolvedAt: '2026-10-04T06:00:00.000Z'
+                  resolvedBy: 0192e033-3c4d-7e5f-a06b-7c8d9e0f1a23
+                statusBeforeDispute: completed
+      x-stateful: true
+      description: >-
+        Применение на клиенте — правило применения событий заказа, api-ws-contract-draft.md §5.4: дубли только по seq (никогда по version);
+        version < локальной — выбросить; version = локальной — патч; version > локальной — order.status несёт полный снимок order: заменить
+        локальный заказ. Разрыв seq — GET /v1/me/state. version нужна только для expectedVersion в командах.
+    order_updated:
+      name: order.updated
+      title: order.updated
+      summary: >-
+        Изменение без смены статуса (цена, ETA, авто, опции, оплата, фото, вручение и новый код, callState/chatState, myComplaint); смена
+        статуса — только order.status
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OrderUpdatedMessage
+      examples:
+        - name: order_updated
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1044
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              version: 5
+              changes:
+                driver:
+                  etaSec: 60
+        - name: order_updated_photo
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1050
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              version: 5
+              changes:
+                photos:
+                  - id: 0192f8a7-5f60-7b7c-8d8e-9fa0b1c2d3e1
+                    kind: pickup
+                    uploadedAt: '2026-10-04T03:51:40.000Z'
+        - name: order_updated_comm_closed
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1070
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              version: 8
+              changes:
+                callState: closed
+                chatState: closed
+                allowedActions:
+                  - rate
+        - name: order_updated_handover_unlocked_sender
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f9c1-6a7b-7c8d-9e0f-1a2b3c4d5e61
+            seq: 1081
+            ts: '2026-10-04T05:12:01.200Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              version: 6
+              changes:
+                handoverCode:
+                  code: '7305'
+                  issuedAt: '2026-10-04T05:12:00.000Z'
+                  resendAvailableAt: '2026-10-04T05:13:00.000Z'
+                  resendsLeft: 1
+                handover:
+                  required: true
+                  issuedAt: '2026-10-04T05:12:00.000Z'
+                  smsSentAt: '2026-10-04T05:12:01.000Z'
+                  resendsLeft: 1
+                  resendAvailableAt: '2026-10-04T05:13:00.000Z'
+                  attemptsLeft: 5
+                  locked: false
+                  unlockCount: 1
+                allowedActions:
+                  - resend_handover_code
+                  - claim
+                  - complain
+                  - call
+                  - send_message
+        - name: order_updated_handover_unlocked_courier
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f9c1-6a7b-7c8d-9e0f-1a2b3c4d5e62
+            seq: 341
+            ts: '2026-10-04T05:12:01.200Z'
+            payload:
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+              version: 6
+              changes:
+                handover:
+                  required: true
+                  issuedAt: '2026-10-04T05:12:00.000Z'
+                  smsSentAt: '2026-10-04T05:12:01.000Z'
+                  resendsLeft: 1
+                  resendAvailableAt: '2026-10-04T05:13:00.000Z'
+                  attemptsLeft: 5
+                  locked: false
+                  unlockCount: 1
+                allowedActions:
+                  - upload_photo
+                  - resend_handover_code
+                  - complete
+                  - fail_delivery
+                  - complain
+                  - call
+                  - send_message
+        - name: order_updated_complaint_filed
+          payload:
+            v: 1
+            type: order.updated
+            id: 0192f9c1-6a7b-7c8d-9e0f-1a2b3c4d5e63
+            seq: 1046
+            ts: '2026-10-03T14:20:00.300Z'
+            corrId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              version: 4
+              changes:
+                myComplaint:
+                  id: 0192fb10-1a2b-7c3d-8e4f-5a6b7c8d9e11
+                  status: open
+                  createdAt: '2026-10-03T14:20:00.000Z'
+                allowedActions:
+                  - cancel
+                  - call
+                  - send_message
+      x-stateful: true
+      description: >-
+        Применение на клиенте — правило применения событий заказа, api-ws-contract-draft.md §5.4: дубли только по seq (никогда по version);
+        version < локальной — выбросить; version = локальной или ровно локальной + 1 — применить патч changes и сохранить новую version (+1
+        законно: цена, опции, оплата включая cash_received, назначение исполнителя); version ≥ локальной + 2 — применить патч И
+        перезапросить GET /v1/orders/{orderId}. Разрыв seq — всегда GET /v1/me/state. Равная version — обычный случай (ETA, позиция,
+        истечение callState/chatState), применять всегда. version нужна только для expectedVersion в командах. Разблокировка кода вручения
+        персоналом (с 0.3.1, §4.9): отправитель получает changes.handoverCode — полный объект {code, issuedAt, resendAvailableAt,
+        resendsLeft} — и changes.handover (attemptsLeft = 5, locked = false, unlockCount), курьер — только changes.handover и allowedActions
+        (пример order_updated_handover_unlocked_courier), без смены version; так же приходит новый код после повторной отправки. Своя
+        жалоба (с 0.3.1): автору — changes.myComplaint и allowedActions без complain, контрагенту ничего.
+    order_message:
+      name: order.message
+      title: order.message
+      summary: Новое сообщение чата заказа
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OrderMessageMessage
+      examples:
+        - name: order_message
+          payload:
+            v: 1
+            type: order.message
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1045
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              message:
+                id: 0192f6e5-3d4e-7f5a-8b6c-7d8e9fa0b1c1
+                orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+                from: executor
+                templateId: arrived
+                sentAt: '2026-10-03T13:41:12.000Z'
+      x-stateful: true
+    driver_location:
+      name: driver.location
+      title: driver.location
+      summary: Позиция исполнителя для пассажира (эфемерное, без seq)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/DriverLocationMessage
+      examples:
+        - name: driver_location
+          payload:
+            v: 1
+            type: driver.location
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              lat: 40.27011
+              lng: 68.81892
+              hdg: 75
+              spd: 8.5
+              ts: '2026-10-03T13:41:09.000Z'
+              etaSec: 120
+    order_offer:
+      name: order.offer
+      title: order.offer
+      summary: Предложение заказа исполнителю
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OrderOfferMessage
+      examples:
+        - name: order_offer
+          payload:
+            v: 1
+            type: order.offer
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 312
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              offerId: 0192f3b2-0a1b-7c2d-8e3f-4a5b6c7d8e90
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              type: taxi
+              source: operator_phone
+              pickup:
+                location:
+                  lat: 40.27451
+                  lng: 68.82213
+                landmark: Dehqon bozori
+                zoneId: yangiyer-center
+              dropoffZone: khavast
+              distanceToPickupM: 850
+              routeDistanceM: 9800
+              price:
+                amount: 25000
+                currency: UZS
+              paymentMethod: cash
+              expiresAt: '2026-10-03T13:40:15.000Z'
+              ttlSec: 15
+        - name: order_offer_cash_change
+          payload:
+            v: 1
+            type: order.offer
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 315
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              offerId: 0192f3b2-0a1b-7c2d-8e3f-4a5b6c7d8e91
+              orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01
+              type: taxi
+              source: app
+              pickup:
+                location:
+                  lat: 40.27451
+                  lng: 68.82213
+                landmark: Dehqon bozori
+                zoneId: yangiyer-center
+              dropoffZone: yangiyer-center
+              distanceToPickupM: 850
+              routeDistanceM: 2400
+              price:
+                amount: 12000
+                currency: UZS
+              paymentMethod: cash
+              expiresAt: '2026-10-03T13:40:15.000Z'
+              ttlSec: 15
+              cashChangeFrom:
+                amount: 100000
+                currency: UZS
+      x-stateful: true
+      description: >-
+        Предложение заказа. cashChangeFrom (с 0.3.0, только при paymentMethod = cash) — с какой суммы клиент платит; строку «Клиент платит с
+        N · сдача M» приложение считает само (M = cashChangeFrom − price). Таймер — только по expiresAt.
+    order_offer_revoked:
+      name: order.offer.revoked
+      title: order.offer.revoked
+      summary: Предложение отозвано
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OrderOfferRevokedMessage
+      examples:
+        - name: order_offer_revoked
+          payload:
+            v: 1
+            type: order.offer.revoked
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 313
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              offerId: 0192f3b2-0a1b-7c2d-8e3f-4a5b6c7d8e90
+              reason: expired
+      x-stateful: true
+    intercity_bid:
+      name: intercity.bid
+      title: intercity.bid
+      summary: С 0.4.0-draft. Новая или обновлённая ставка — только автору запроса
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/IntercityBidMessage
+      examples:
+      - name: intercity_bid
+        payload:
+          v: 1
+          type: intercity.bid
+          id: 0192f7a0-0000-7000-8000-000000000001
+          seq: 400
+          ts: '2026-10-22T02:15:00.000Z'
+          payload:
+            requestId: 0192f6a1-0000-7000-8000-000000000001
+            version: 2
+            bid:
+              id: 0192f6a1-0000-7000-8000-00000000bb01
+              requestId: 0192f6a1-0000-7000-8000-000000000001
+              status: active
+              pricePerSeat:
+                amount: 80000
+                currency: UZS
+              seats: 2
+              departureAt: '2026-10-23T03:30:00.000Z'
+              tripId: 0192f6a1-0000-7000-8000-00000000ff01
+              expiresAt: '2026-10-22T02:40:00.000Z'
+              createdAt: '2026-10-22T02:10:00.000Z'
+              executor:
+                id: 0192f6a1-0000-7000-8000-00000000ee01
+                firstName: Bahrom
+                rating: 4.8
+                vehicle:
+                  model: Chevrolet Cobalt
+                  color: oq
+                  plate: 20 A 123 BC
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    intercity_bid_removed:
+      name: intercity.bid.removed
+      title: intercity.bid.removed
+      summary: С 0.4.0-draft. Ставка ушла из списка автора
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/IntercityBidRemovedMessage
+      examples:
+      - name: intercity_bid_removed
+        payload:
+          v: 1
+          type: intercity.bid.removed
+          id: 0192f7a0-0000-7000-8000-000000000002
+          seq: 401
+          ts: '2026-10-22T02:15:00.001Z'
+          payload:
+            requestId: 0192f6a1-0000-7000-8000-000000000001
+            version: 2
+            bidId: 0192f6a1-0000-7000-8000-00000000bb02
+            reason: withdrawn
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    intercity_request_new:
+      name: intercity.request.new
+      title: intercity.request.new
+      summary: 'С 0.4.0-draft. Новый запрос в ленте водителя (approved, подходящее направление; межгород не зависит от режима смены). Без чужих ставок
+        и контактов. С 0.4.2-draft: только зоны и округлённое расстояние (Q-85, ждёт X)'
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/IntercityRequestNewMessage
+      examples:
+      - name: intercity_request_new
+        payload:
+          v: 1
+          type: intercity.request.new
+          id: 0192f7a0-0000-7000-8000-000000000003
+          seq: 402
+          ts: '2026-10-22T02:15:00.002Z'
+          payload:
+            request:
+              id: 0192f6a1-0000-7000-8000-000000000001
+              fromArea:
+                zoneId: yangiyer-center
+                name: Yangiyer markazi
+              toArea:
+                zoneId: tashkent-olmazor
+                name: Toshkent, Olmazor
+              departureWindow:
+                from: '2026-10-23T03:00:00.000Z'
+                to: '2026-10-23T05:00:00.000Z'
+              seats: 2
+              proposedPricePerSeat:
+                amount: 70000
+                currency: UZS
+              distanceToPickupM: 1500
+              expiresAt: '2026-10-23T02:30:00.000Z'
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    intercity_request_closed:
+      name: intercity.request.closed
+      title: intercity.request.closed
+      summary: С 0.4.0-draft. Запрос ушёл из ленты водителя
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/IntercityRequestClosedMessage
+      examples:
+      - name: intercity_request_closed
+        payload:
+          v: 1
+          type: intercity.request.closed
+          id: 0192f7a0-0000-7000-8000-000000000004
+          seq: 403
+          ts: '2026-10-22T02:15:00.003Z'
+          payload:
+            requestId: 0192f6a1-0000-7000-8000-000000000001
+            reason: matched
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    intercity_bid_status:
+      name: intercity.bid.status
+      title: intercity.bid.status
+      summary: С 0.4.0-draft. Статус своей ставки — водителю (accepted — с bookingId; rejected, expired, void). Цены чужих ставок не передаются
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/IntercityBidStatusMessage
+      examples:
+      - name: intercity_bid_status
+        payload:
+          v: 1
+          type: intercity.bid.status
+          id: 0192f7a0-0000-7000-8000-000000000005
+          seq: 404
+          ts: '2026-10-22T02:15:00.004Z'
+          payload:
+            bid:
+              id: 0192f6a1-0000-7000-8000-00000000bb01
+              requestId: 0192f6a1-0000-7000-8000-000000000001
+              status: accepted
+              pricePerSeat:
+                amount: 80000
+                currency: UZS
+              seats: 2
+              departureAt: '2026-10-23T03:30:00.000Z'
+              tripId: 0192f6a1-0000-7000-8000-00000000ff01
+              expiresAt: '2026-10-22T02:40:00.000Z'
+              createdAt: '2026-10-22T02:10:00.000Z'
+            bookingId: 0192f6a1-0000-7000-8000-00000000cc01
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    trip_updated:
+      name: trip.updated
+      title: trip.updated
+      summary: С 0.4.0-draft. Изменение поездки — водителю и пассажирам с активной бронью
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/TripUpdatedMessage
+      examples:
+      - name: trip_updated
+        payload:
+          v: 1
+          type: trip.updated
+          id: 0192f7a0-0000-7000-8000-000000000006
+          seq: 405
+          ts: '2026-10-22T02:15:00.005Z'
+          payload:
+            tripId: 0192f6a1-0000-7000-8000-00000000ff01
+            version: 3
+            changes:
+              seatsAvailable: 2
+              status: published
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    booking_status:
+      name: booking.status
+      title: booking.status
+      summary: С 0.4.0-draft. Смена статуса брони — пассажиру и водителю (booking в представлении получателя), version+1
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/BookingStatusMessage
+      examples:
+      - name: booking_status
+        payload:
+          v: 1
+          type: booking.status
+          id: 0192f7a0-0000-7000-8000-000000000007
+          seq: 406
+          ts: '2026-10-22T02:15:00.006Z'
+          payload:
+            bookingId: 0192f6a1-0000-7000-8000-00000000cc01
+            status: confirmed
+            prevStatus: requested
+            version: 2
+            at: '2026-10-22T02:15:00.000Z'
+            booking:
+              id: 0192f6a1-0000-7000-8000-00000000cc01
+              tripId: 0192f6a1-0000-7000-8000-00000000ff01
+              origin: trip
+              status: confirmed
+              version: 2
+              seats: 1
+              pricePerSeat:
+                amount: 80000
+                currency: UZS
+              total:
+                amount: 80000
+                currency: UZS
+              paymentMethod: cash
+              departureAt: '2026-10-23T03:30:00.000Z'
+              confirmExpiresAt: null
+              freeCancelUntil: '2026-10-22T23:30:00.000Z'
+              executor:
+                id: 0192f6a1-0000-7000-8000-00000000ee01
+                firstName: Bahrom
+                rating: 4.8
+                vehicle:
+                  model: Chevrolet Cobalt
+                  color: oq
+                  plate: 20 A 123 BC
+              createdAt: '2026-10-22T02:10:00.000Z'
+      x-stateful: true
+      x-feature:
+        serviceType: intercity
+        rollout: настройка регионов
+    executor_state:
+      name: executor.state
+      title: executor.state
+      summary: Принудительное изменение состояния исполнителя
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ExecutorStateChangedMessage
+      examples:
+        - name: executor_state
+          payload:
+            v: 1
+            type: executor.state
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 314
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              online: false
+              mode: taxi
+              allowedModes:
+                - taxi
+              reason: operator_offline
+        - name: executor_state_blocked_dispute
+          payload:
+            v: 1
+            type: executor.state
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 330
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              online: false
+              mode: delivery
+              allowedModes:
+                - taxi
+                - delivery
+              reason: dispute
+              blockReason: dispute
+        - name: executor_state_unblocked
+          payload:
+            v: 1
+            type: executor.state
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 340
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              online: false
+              mode: delivery
+              allowedModes:
+                - taxi
+                - delivery
+              reason: unblocked
+        - name: executor_state_verification_changed
+          payload:
+            v: 1
+            type: executor.state
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 350
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              online: false
+              mode: taxi
+              allowedModes:
+                - taxi
+                - delivery
+              reason: verification_changed
+              verificationStatus: blocked
+              verificationReason: vehicle_mismatch
+        - name: executor_state_verification_approved
+          payload:
+            v: 1
+            type: executor.state
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b2
+            seq: 356
+            ts: '2026-10-04T09:30:00.250Z'
+            payload:
+              online: false
+              mode: taxi
+              allowedModes:
+                - taxi
+                - delivery
+              reason: verification_changed
+              verificationStatus: approved
+              verificationReason: null
+      x-stateful: true
+      description: >-
+        Принудительное изменение состояния исполнителя; заменяет его целиком (из двух кадров действует больший seq). reason
+        verification_changed (с 0.3.0) — персонал сменил verificationStatus (поле verificationStatus в кадре): не approved → online = false,
+        выход на линию → 403 EXECUTOR_NOT_VERIFIED. С 0.3.1 при этой причине обязательны verificationStatus и verificationReason
+        (ExecutorVerificationReason, черновик, или null — причины нет): код для локализации в приложении, не заметка проверяющего.
+        fraud_suspected исполнителю не отправляется никогда — вместо него other. Неизвестное значение приложение показывает общим текстом.
+    notice:
+      name: notice
+      title: notice
+      summary: Сообщение системы или оператора
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/NoticeMessage
+      examples:
+        - name: notice
+          payload:
+            v: 1
+            type: notice
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            seq: 1046
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              noticeId: 0192f4c3-1b2c-7d3e-8f4a-5b6c7d8e9fa1
+              kind: system
+              text: Ayol haydovchi topilmadi. Variantni o'chirasizmi?
+              orderId: 0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62
+      x-stateful: true
+    account_deletion:
+      name: account.deletion
+      title: account.deletion
+      summary: С 0.5.0-draft. Запрос на удаление аккаунта принят, напоминание, отсрочка из-за блокеров, отмена
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/AccountDeletionMessage
+      examples:
+        - name: account_deletion_requested
+          payload:
+            v: 1
+            type: account.deletion
+            id: 0192f9a0-5555-7aaa-8bbb-cccccccccc05
+            seq: 1047
+            ts: '2026-12-05T14:40:12.400Z'
+            payload:
+              event: requested
+              deletion:
+                id: 0192f9a0-1111-7aaa-8bbb-cccccccccc01
+                status: scheduled
+                source: app
+                requestedAt: '2026-12-05T14:40:12.300Z'
+                scheduledPurgeAt: '2027-01-04T14:40:12.300Z'
+                canCancel: true
+                blockers: []
+      x-stateful: true
+    sync_required:
+      name: sync.required
+      title: sync.required
+      summary: Клиент обязан вызвать GET /v1/me/state
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/SyncRequiredMessage
+      examples:
+        - name: sync_required
+          payload:
+            v: 1
+            type: sync.required
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              reason: server_restart
+    ack:
+      name: ack
+      title: ack
+      summary: Подтверждение клиентского кадра (corrId = его id)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ServerAckMessage
+      examples:
+        - name: ack
+          payload:
+            v: 1
+            type: ack
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            corrId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+            payload:
+              ok: true
+              received: 8
+    error:
+      name: error
+      title: error
+      summary: Ошибка обработки клиентского кадра после auth (соединение остаётся открытым, кроме UNSUPPORTED_VERSION)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ServerErrorMessage
+      examples:
+        - name: error
+          payload:
+            v: 1
+            type: error
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              code: UNKNOWN_TYPE
+              message: 'Unknown message type: chat.typing'
+              refType: chat.typing
+              refId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+        - name: error_bad_frame
+          payload:
+            v: 1
+            type: error
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              code: BAD_FRAME
+              message: 'payload.upToSeq: must be >= 1'
+              refType: ack
+              refId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+        - name: error_command_over_ws
+          payload:
+            v: 1
+            type: error
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              code: COMMAND_NOT_SUPPORTED_OVER_WS
+              message: Use POST /v1/executor/offers/{offerId}/accept
+              refType: offer.accept
+              refId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+        - name: error_unsupported_version
+          payload:
+            v: 1
+            type: error
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              code: UNSUPPORTED_VERSION
+              message: Only v=1 is supported
+              refType: ping
+              refId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+        - name: error_ack_ahead
+          payload:
+            v: 1
+            type: error
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              code: BAD_FRAME
+              message: upToSeq is ahead of last sent seq
+              refType: ack
+              refId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+    pong:
+      name: pong
+      title: pong
+      summary: Ответ на ping (corrId = id ping)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/PongMessage
+      examples:
+        - name: pong
+          payload:
+            v: 1
+            type: pong
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            corrId: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b2
+            payload:
+              serverTime: '2026-10-03T13:41:20.000Z'
+    auth_expiring:
+      name: auth.expiring
+      title: auth.expiring
+      summary: Токен истекает через 60 с
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/AuthExpiringMessage
+      examples:
+        - name: auth_expiring
+          payload:
+            v: 1
+            type: auth.expiring
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              expiresAt: '2026-10-03T13:55:05.000Z'
+    auth_expired:
+      name: auth.expired
+      title: auth.expired
+      summary: Токен истёк; далее закрытие 4401
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/AuthExpiredMessage
+      examples:
+        - name: auth_expired
+          payload:
+            v: 1
+            type: auth.expired
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b1
+            ts: '2026-10-03T13:41:10.250Z'
+            payload: {}
+    ops_complaint_created:
+      name: ops.complaint.created
+      title: ops.complaint.created
+      summary: Новая жалоба (только /v1/ops/ws, supervisor и admin, без seq)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/OpsComplaintCreatedMessage
+      examples:
+        - name: ops_complaint_created_harassment
+          payload:
+            v: 1
+            type: ops.complaint.created
+            id: 0192fb10-2b3c-7d4e-9f5a-6b7c8d9e0f21
+            ts: '2026-10-03T14:05:00.400Z'
+            payload:
+              complaint:
+                id: 0192fb10-1a2b-7c3d-8e4f-5a6b7c8d9e12
+                orderId: 0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c02
+                orderNumber: '48230'
+                orderType: taxi
+                authorKind: client
+                reason: harassment
+                priority: high
+                createdAt: '2026-10-03T14:05:00.000Z'
+    client_auth:
+      name: auth
+      title: auth (client)
+      summary: Первый кадр (≤ 10 с) или обновление токена той же сессии
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ClientAuthMessage
+      examples:
+        - name: client_auth
+          payload:
+            v: 1
+            type: auth
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b2
+            ts: '2026-10-03T13:41:00.000Z'
+            payload:
+              accessToken: eyJhbGciOiJFUzI1NiJ9.e30.sig
+              deviceId: 6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f
+              appVersion: 1.0.3
+    client_ping:
+      name: ping
+      title: ping (client)
+      summary: Heartbeat каждые 20 с
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ClientPingMessage
+      examples:
+        - name: client_ping
+          payload:
+            v: 1
+            type: ping
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b2
+            ts: '2026-10-03T13:41:10.250Z'
+            payload: {}
+    client_ack:
+      name: ack
+      title: ack (client)
+      summary: Кумулятивное подтверждение событий
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ClientClientAckMessage
+      examples:
+        - name: client_ack
+          payload:
+            v: 1
+            type: ack
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              upToSeq: 1044
+    client_driver_location:
+      name: driver.location
+      title: driver.location (client)
+      summary: Координаты исполнителя (1–20 точек)
+      contentType: application/json
+      payload:
+        $ref: ./schemas/ws/messages.json#/$defs/ClientDriverLocationReportMessage
+      examples:
+        - name: client_driver_location
+          payload:
+            v: 1
+            type: driver.location
+            id: 0192f5d4-2c3d-7e4f-9a5b-6c7d8e9fa0b3
+            ts: '2026-10-03T13:41:10.250Z'
+            payload:
+              points:
+                - lat: 40.27011
+                  lng: 68.81892
+                  acc: 8
+                  spd: 9.4
+                  hdg: 75
+                  ts: '2026-10-03T13:41:05.000Z'
+                - lat: 40.27045
+                  lng: 68.81931
+                  acc: 7
+                  spd: 9.1
+                  hdg: 70
+                  ts: '2026-10-03T13:41:09.000Z'
+                  mocked: false

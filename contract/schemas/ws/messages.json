@@ -1,0 +1,812 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WS messages",
+  "description": "Полные кадры (конверт + type + payload). ServerMessage/ClientMessage валидируют любой кадр.",
+  "$defs": {
+    "HelloMessage": {
+      "title": "hello",
+      "description": "Ответ на первый auth (corrId = id auth). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "hello"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/Hello"
+            }
+          },
+          "required": [
+            "corrId"
+          ],
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "OrderStatusMessage": {
+      "title": "order.status",
+      "description": "Статус заказа изменился. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "order.status"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OrderStatus"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "OrderUpdatedMessage": {
+      "title": "order.updated",
+      "description": "Изменение без смены статуса (цена, ETA, авто, опции, оплата, фото, вручение, callState/chatState); смена статуса — только order.status. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "order.updated"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OrderUpdated"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "OrderMessageMessage": {
+      "title": "order.message",
+      "description": "Новое сообщение чата заказа. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "order.message"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OrderMessage"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "DriverLocationMessage": {
+      "title": "driver.location",
+      "description": "Позиция исполнителя для пассажира (эфемерное, без seq). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "driver.location"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/DriverLocation"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "OrderOfferMessage": {
+      "title": "order.offer",
+      "description": "Предложение заказа исполнителю. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "order.offer"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OrderOffer"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "OrderOfferRevokedMessage": {
+      "title": "order.offer.revoked",
+      "description": "Предложение отозвано. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "order.offer.revoked"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OrderOfferRevoked"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "ExecutorStateChangedMessage": {
+      "title": "executor.state",
+      "description": "Принудительное изменение состояния исполнителя. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "executor.state"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/ExecutorStateChanged"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "NoticeMessage": {
+      "title": "notice",
+      "description": "Сообщение системы или оператора. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "notice"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/Notice"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "AccountDeletionMessage": {
+      "title": "account.deletion",
+      "description": "С 0.5.0-draft. Состояние запроса на удаление аккаунта. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "account.deletion"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/AccountDeletion"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "OpsComplaintCreatedMessage": {
+      "title": "ops.complaint.created",
+      "description": "Новая жалоба — уведомление персоналу (только /v1/ops/ws, роли supervisor и admin). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ops.complaint.created"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/OpsComplaintCreated"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "SyncRequiredMessage": {
+      "title": "sync.required",
+      "description": "Клиент обязан вызвать GET /v1/me/state. Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "sync.required"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/SyncRequired"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "ServerAckMessage": {
+      "title": "ack",
+      "description": "Подтверждение клиентского кадра (corrId = его id). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ack"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/ServerAck"
+            }
+          },
+          "required": [
+            "corrId"
+          ],
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "ServerErrorMessage": {
+      "title": "error",
+      "description": "Ошибка обработки клиентского кадра после auth (соединение остаётся открытым, кроме UNSUPPORTED_VERSION). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "error"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/ServerError"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "PongMessage": {
+      "title": "pong",
+      "description": "Ответ на ping (corrId = id ping). Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "pong"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/Pong"
+            }
+          },
+          "required": [
+            "corrId"
+          ],
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "AuthExpiringMessage": {
+      "title": "auth.expiring",
+      "description": "Токен истекает через 60 с. Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "auth.expiring"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/AuthExpiring"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "AuthExpiredMessage": {
+      "title": "auth.expired",
+      "description": "Токен истёк; далее закрытие 4401. Без seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "auth.expired"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/AuthExpired"
+            }
+          },
+          "not": {
+            "required": [
+              "seq"
+            ]
+          }
+        }
+      ]
+    },
+    "ClientAuthMessage": {
+      "title": "auth",
+      "description": "Первый кадр (≤ 10 с) или обновление токена той же сессии",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "type",
+        "id",
+        "payload"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "auth"
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "$ref": "payloads.json#/$defs/Auth"
+        }
+      }
+    },
+    "ClientPingMessage": {
+      "title": "ping",
+      "description": "Heartbeat каждые 20 с",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "type",
+        "id",
+        "payload"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "ping"
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "$ref": "payloads.json#/$defs/Ping"
+        }
+      }
+    },
+    "ClientClientAckMessage": {
+      "title": "ack",
+      "description": "Кумулятивное подтверждение событий",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "type",
+        "id",
+        "payload"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "ack"
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "$ref": "payloads.json#/$defs/ClientAck"
+        }
+      }
+    },
+    "ClientDriverLocationReportMessage": {
+      "title": "driver.location",
+      "description": "Координаты исполнителя (1–20 точек)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "type",
+        "id",
+        "payload"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "driver.location"
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "$ref": "payloads.json#/$defs/DriverLocationReport"
+        }
+      }
+    },
+    "IntercityBidMessage": {
+      "title": "intercity.bid",
+      "description": "С 0.4.0-draft. Новая или обновлённая ставка — только автору запроса. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "intercity.bid"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/IntercityBidPayload"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "IntercityBidRemovedMessage": {
+      "title": "intercity.bid.removed",
+      "description": "С 0.4.0-draft. Ставка ушла из списка автора. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "intercity.bid.removed"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/IntercityBidRemoved"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "IntercityRequestNewMessage": {
+      "title": "intercity.request.new",
+      "description": "С 0.4.0-draft. Новый запрос в ленте водителя (режим intercity, подходящее направление). Без чужих ставок и контактов. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "intercity.request.new"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/IntercityRequestNew"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "IntercityRequestClosedMessage": {
+      "title": "intercity.request.closed",
+      "description": "С 0.4.0-draft. Запрос ушёл из ленты водителя. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "intercity.request.closed"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/IntercityRequestClosed"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "IntercityBidStatusMessage": {
+      "title": "intercity.bid.status",
+      "description": "С 0.4.0-draft. Статус своей ставки — водителю (accepted — с bookingId; rejected, expired, void). Цены чужих ставок не передаются. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "intercity.bid.status"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/IntercityBidStatus"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "TripUpdatedMessage": {
+      "title": "trip.updated",
+      "description": "С 0.4.0-draft. Изменение поездки — водителю и пассажирам с активной бронью. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "trip.updated"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/TripUpdated"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "BookingStatusMessage": {
+      "title": "booking.status",
+      "description": "С 0.4.0-draft. Смена статуса брони — пассажиру и водителю (booking в представлении получателя), version+1. Событие пользователя: есть seq.",
+      "allOf": [
+        {
+          "$ref": "envelope.json#/$defs/ServerEnvelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "booking.status"
+            },
+            "payload": {
+              "$ref": "payloads.json#/$defs/BookingStatus"
+            }
+          },
+          "required": [
+            "seq"
+          ]
+        }
+      ]
+    },
+    "ServerMessage": {
+      "description": "Любой кадр сервер→клиент (включая канал персонала /v1/ops/ws: ops.complaint.created и служебные кадры)",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/HelloMessage"
+        },
+        {
+          "$ref": "#/$defs/OrderStatusMessage"
+        },
+        {
+          "$ref": "#/$defs/OrderUpdatedMessage"
+        },
+        {
+          "$ref": "#/$defs/OrderMessageMessage"
+        },
+        {
+          "$ref": "#/$defs/DriverLocationMessage"
+        },
+        {
+          "$ref": "#/$defs/OrderOfferMessage"
+        },
+        {
+          "$ref": "#/$defs/OrderOfferRevokedMessage"
+        },
+        {
+          "$ref": "#/$defs/ExecutorStateChangedMessage"
+        },
+        {
+          "$ref": "#/$defs/NoticeMessage"
+        },
+        {
+          "$ref": "#/$defs/AccountDeletionMessage"
+        },
+        {
+          "$ref": "#/$defs/OpsComplaintCreatedMessage"
+        },
+        {
+          "$ref": "#/$defs/SyncRequiredMessage"
+        },
+        {
+          "$ref": "#/$defs/ServerAckMessage"
+        },
+        {
+          "$ref": "#/$defs/ServerErrorMessage"
+        },
+        {
+          "$ref": "#/$defs/PongMessage"
+        },
+        {
+          "$ref": "#/$defs/AuthExpiringMessage"
+        },
+        {
+          "$ref": "#/$defs/AuthExpiredMessage"
+        },
+        {
+          "$ref": "#/$defs/IntercityBidMessage"
+        },
+        {
+          "$ref": "#/$defs/IntercityBidRemovedMessage"
+        },
+        {
+          "$ref": "#/$defs/IntercityRequestNewMessage"
+        },
+        {
+          "$ref": "#/$defs/IntercityRequestClosedMessage"
+        },
+        {
+          "$ref": "#/$defs/IntercityBidStatusMessage"
+        },
+        {
+          "$ref": "#/$defs/TripUpdatedMessage"
+        },
+        {
+          "$ref": "#/$defs/BookingStatusMessage"
+        }
+      ]
+    },
+    "ClientMessage": {
+      "description": "Любой допустимый кадр клиент→сервер (закрытые схемы)",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ClientAuthMessage"
+        },
+        {
+          "$ref": "#/$defs/ClientPingMessage"
+        },
+        {
+          "$ref": "#/$defs/ClientClientAckMessage"
+        },
+        {
+          "$ref": "#/$defs/ClientDriverLocationReportMessage"
+        }
+      ]
+    }
+  }
+}

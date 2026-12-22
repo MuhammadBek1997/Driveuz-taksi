@@ -1,0 +1,588 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zoomer common types",
+  "description": "Общие типы: идентификаторы, время, деньги, координаты, ошибки.",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID. Сущности — UUIDv7; clientActionId и Idempotency-Key — любой UUID (рекомендуется v4)",
+      "examples": [
+        "0192f3a1-7c2e-7b3a-9d41-5e6f7a8b9c01"
+      ]
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+      "description": "ISO-8601, UTC, миллисекунды, суффикс Z",
+      "examples": [
+        "2026-10-03T13:40:05.120Z"
+      ]
+    },
+    "ZoneId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "Slug тарифной зоны",
+      "examples": [
+        "yangiyer-center"
+      ]
+    },
+    "QuoteId": {
+      "type": "string",
+      "pattern": "^q_[A-Za-z0-9]{8,64}$",
+      "description": "Непрозрачный id квоты",
+      "examples": [
+        "q_0192f3a1c0de"
+      ]
+    },
+    "OpaqueToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Непрозрачная строка: cursor, refreshToken, linkToken, challengeToken"
+    },
+    "AccessToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "JWT"
+    },
+    "Phone": {
+      "type": "string",
+      "pattern": "^\\+998\\d{9}$",
+      "description": "Номер Узбекистана (E.164). В ответах — только в собственных данных пользователя и в ops-представлении.",
+      "examples": [
+        "+998901234567"
+      ]
+    },
+    "E164": {
+      "type": "string",
+      "pattern": "^\\+[1-9]\\d{6,14}$",
+      "description": "Номер в E.164 (прокси-номер провайдера звонков)"
+    },
+    "FirstName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "PersonName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "AvatarUrl": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 512,
+      "description": "Необязательный маленький аватар (≤ 128×128, с нашего хоста)"
+    },
+    "NullableTimestamp": {
+      "description": "Серверный дедлайн: клиент не вычисляет окна по своим часам. null — дедлайн ещё не определён (исключение из правила «null не шлём»)",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Money": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Целые сумы (UZS)"
+        },
+        "currency": {
+          "const": "UZS"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "NullableMoney": {
+      "description": "Money или null (только во входящих запросах: null = поля нет)",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Money"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "MaskedPhone": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^\\+998 \\d{2} \\*{3} \\*{2} \\d{2}$",
+      "description": "Замаскированный номер для списков персонала: код оператора и 2 последние цифры. Полный номер — только в карточке (чтение пишется в аудит)",
+      "examples": [
+        "+998 90 *** ** 67"
+      ]
+    },
+    "LatLng": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ],
+      "additionalProperties": false,
+      "description": "WGS84, до 6 знаков"
+    },
+    "Bounds": {
+      "type": "object",
+      "properties": {
+        "south": {
+          "type": "number"
+        },
+        "west": {
+          "type": "number"
+        },
+        "north": {
+          "type": "number"
+        },
+        "east": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "south",
+        "west",
+        "north",
+        "east"
+      ]
+    },
+    "LocalizedText": {
+      "type": "object",
+      "properties": {
+        "uz": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ru": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "uz",
+        "ru"
+      ],
+      "additionalProperties": false
+    },
+    "PlaceInput": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "$ref": "#/$defs/LatLng"
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "addressHint": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "savedPlaceId": {
+          "$ref": "#/$defs/Uuid"
+        }
+      },
+      "required": [
+        "location"
+      ],
+      "additionalProperties": false,
+      "description": "Точка во входящих запросах (zoneId ставит сервер)"
+    },
+    "Place": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "$ref": "#/$defs/LatLng"
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Ориентир, свободный текст, не переводится"
+        },
+        "addressHint": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "savedPlaceId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "zoneId": {
+          "$ref": "#/$defs/ZoneId"
+        }
+      },
+      "required": [
+        "location"
+      ]
+    },
+    "GeoJsonPolygon": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "Polygon",
+            "MultiPolygon"
+          ]
+        },
+        "coordinates": {
+          "type": "array",
+          "description": "RFC 7946, [lng, lat], внешний контур против часовой стрелки"
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ]
+    },
+    "GeoJsonPoint": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Point"
+        },
+        "coordinates": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[lng, lat]"
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ]
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "VALIDATION_FAILED",
+        "OTP_INVALID",
+        "OTP_EXPIRED",
+        "CURSOR_INVALID",
+        "UNAUTHORIZED",
+        "TOKEN_EXPIRED",
+        "TOKEN_AUDIENCE_MISMATCH",
+        "REFRESH_REUSED",
+        "TELEGRAM_AUTH_INVALID",
+        "INVALID_CREDENTIALS",
+        "TOTP_INVALID",
+        "OTP_REQUIRED",
+        "FORBIDDEN",
+        "ACCOUNT_BLOCKED",
+        "EXECUTOR_NOT_VERIFIED",
+        "MODE_NOT_ALLOWED",
+        "TELEGRAM_NOT_ALLOWED_FOR_ROLE",
+        "NOT_FOUND",
+        "VERSION_CONFLICT",
+        "INVALID_TRANSITION",
+        "OFFER_EXPIRED",
+        "OFFER_TAKEN",
+        "ACTIVE_ORDER_EXISTS",
+        "IDEMPOTENCY_IN_PROGRESS",
+        "PAYMENT_PENDING",
+        "RATING_ALREADY_SUBMITTED",
+        "RATING_WINDOW_CLOSED",
+        "CALL_NOT_AVAILABLE",
+        "CHAT_CLOSED",
+        "PHOTO_REQUIRED",
+        "HANDOVER_CODE_LOCKED",
+        "ORDER_FROZEN",
+        "CLAIM_WINDOW_CLOSED",
+        "EXECUTOR_BLOCKED",
+        "IDEMPOTENCY_KEY_REUSED",
+        "QUOTE_EXPIRED",
+        "OUT_OF_SERVICE_AREA",
+        "ROUTE_NOT_FOUND",
+        "SCHEDULE_OUT_OF_RANGE",
+        "CASH_AMOUNT_MISMATCH",
+        "ACTION_TIME_OUT_OF_RANGE",
+        "HANDOVER_CODE_INVALID",
+        "METHOD_NOT_ALLOWED",
+        "PAYLOAD_TOO_LARGE",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "UPGRADE_REQUIRED",
+        "OTP_ATTEMPTS_EXCEEDED",
+        "RATE_LIMITED",
+        "HANDOVER_CODE_RESEND_LIMIT",
+        "INTERNAL_ERROR",
+        "SERVICE_UNAVAILABLE",
+        "CALL_PROVIDER_UNAVAILABLE",
+        "POLICY_CONSENT_REQUIRED",
+        "BID_LIMIT_REACHED",
+        "BID_NOT_AVAILABLE",
+        "SEATS_NOT_AVAILABLE",
+        "PRICE_OUT_OF_RANGE",
+        "NO_SHOW_TOO_EARLY",
+        "BOOKING_NOT_ACTIVE",
+        "BAD_FRAME",
+        "UNKNOWN_TYPE",
+        "COMMAND_NOT_SUPPORTED_OVER_WS",
+        "UNSUPPORTED_VERSION",
+        "ACCOUNT_DELETION_PENDING",
+        "DELETION_BLOCKED_ACTIVE_ORDER",
+        "DELETION_BLOCKED_DEBT",
+        "DELETION_BLOCKED_DISPUTE",
+        "DELETION_BLOCKED_PARTNER_OWNER",
+        "DELETION_ALREADY_REQUESTED",
+        "DELETION_NOT_PENDING",
+        "DELETION_BLOCKED_PENDING_PAYOUT",
+        "DELETION_BLOCKED_FRAUD_HOLD",
+        "CAPTCHA_INVALID"
+      ],
+      "description": "Единый каталог кодов ошибок REST и WebSocket. HTTP-статус каждого кода — в x-http-status (null = только WS-кадр error).",
+      "x-http-status": {
+        "VALIDATION_FAILED": 400,
+        "OTP_INVALID": 400,
+        "OTP_EXPIRED": 400,
+        "CURSOR_INVALID": 400,
+        "UNAUTHORIZED": 401,
+        "TOKEN_EXPIRED": 401,
+        "TOKEN_AUDIENCE_MISMATCH": 401,
+        "REFRESH_REUSED": 401,
+        "TELEGRAM_AUTH_INVALID": 401,
+        "INVALID_CREDENTIALS": 401,
+        "TOTP_INVALID": 401,
+        "OTP_REQUIRED": 401,
+        "FORBIDDEN": 403,
+        "ACCOUNT_BLOCKED": 403,
+        "EXECUTOR_NOT_VERIFIED": 403,
+        "MODE_NOT_ALLOWED": 403,
+        "TELEGRAM_NOT_ALLOWED_FOR_ROLE": 403,
+        "NOT_FOUND": 404,
+        "VERSION_CONFLICT": 409,
+        "INVALID_TRANSITION": 409,
+        "OFFER_EXPIRED": 409,
+        "OFFER_TAKEN": 409,
+        "ACTIVE_ORDER_EXISTS": 409,
+        "IDEMPOTENCY_IN_PROGRESS": 409,
+        "PAYMENT_PENDING": 409,
+        "RATING_ALREADY_SUBMITTED": 409,
+        "RATING_WINDOW_CLOSED": 409,
+        "CALL_NOT_AVAILABLE": 409,
+        "CHAT_CLOSED": 409,
+        "PHOTO_REQUIRED": 409,
+        "HANDOVER_CODE_LOCKED": 409,
+        "ORDER_FROZEN": 409,
+        "CLAIM_WINDOW_CLOSED": 409,
+        "EXECUTOR_BLOCKED": 409,
+        "IDEMPOTENCY_KEY_REUSED": 422,
+        "QUOTE_EXPIRED": 422,
+        "OUT_OF_SERVICE_AREA": 422,
+        "ROUTE_NOT_FOUND": 422,
+        "SCHEDULE_OUT_OF_RANGE": 422,
+        "CASH_AMOUNT_MISMATCH": 422,
+        "ACTION_TIME_OUT_OF_RANGE": 422,
+        "HANDOVER_CODE_INVALID": 422,
+        "METHOD_NOT_ALLOWED": 405,
+        "PAYLOAD_TOO_LARGE": 413,
+        "UNSUPPORTED_MEDIA_TYPE": 415,
+        "UPGRADE_REQUIRED": 426,
+        "OTP_ATTEMPTS_EXCEEDED": 429,
+        "RATE_LIMITED": 429,
+        "HANDOVER_CODE_RESEND_LIMIT": 429,
+        "INTERNAL_ERROR": 500,
+        "SERVICE_UNAVAILABLE": 503,
+        "CALL_PROVIDER_UNAVAILABLE": 503,
+        "BAD_FRAME": null,
+        "UNKNOWN_TYPE": null,
+        "COMMAND_NOT_SUPPORTED_OVER_WS": null,
+        "UNSUPPORTED_VERSION": null,
+        "POLICY_CONSENT_REQUIRED": 409,
+        "BID_LIMIT_REACHED": 409,
+        "BID_NOT_AVAILABLE": 409,
+        "SEATS_NOT_AVAILABLE": 409,
+        "PRICE_OUT_OF_RANGE": 422,
+        "NO_SHOW_TOO_EARLY": 409,
+        "BOOKING_NOT_ACTIVE": 409,
+        "ACCOUNT_DELETION_PENDING": 403,
+        "DELETION_BLOCKED_ACTIVE_ORDER": 409,
+        "DELETION_BLOCKED_DEBT": 409,
+        "DELETION_BLOCKED_DISPUTE": 409,
+        "DELETION_BLOCKED_PARTNER_OWNER": 409,
+        "DELETION_ALREADY_REQUESTED": 409,
+        "DELETION_NOT_PENDING": 409,
+        "DELETION_BLOCKED_PENDING_PAYOUT": 409,
+        "DELETION_BLOCKED_FRAUD_HOLD": 409,
+        "CAPTCHA_INVALID": 400
+      }
+    },
+    "ErrorDetails": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "body.x.y | query.x | header.X"
+              },
+              "rule": {
+                "type": "string",
+                "description": "required | type | pattern | enum | maxLength | unknown_field | …"
+              }
+            },
+            "required": [
+              "path",
+              "rule"
+            ]
+          },
+          "description": "VALIDATION_FAILED"
+        },
+        "currentVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "VERSION_CONFLICT"
+        },
+        "order": {
+          "$ref": "order.json#/$defs/OrderView",
+          "description": "VERSION_CONFLICT, INVALID_TRANSITION: актуальный заказ"
+        },
+        "orderId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "minVersion": {
+          "type": "string"
+        },
+        "storeUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "retryAfterSec": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attemptsLeft": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "HANDOVER_CODE_INVALID"
+        },
+        "photoKind": {
+          "$ref": "enums.json#/$defs/PhotoKind",
+          "description": "PHOTO_REQUIRED"
+        },
+        "reason": {
+          "$ref": "enums.json#/$defs/ExecutorBlockReason",
+          "description": "EXECUTOR_BLOCKED: причина приостановки"
+        },
+        "limit": {
+          "type": "string",
+          "enum": [
+            "interval",
+            "per_order"
+          ],
+          "description": "HANDOVER_CODE_RESEND_LIMIT: interval — не прошло 60 с (есть Retry-After); per_order — исчерпаны 3 отправки (без Retry-After)"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "PAYLOAD_TOO_LARGE: лимит в байтах (для фото — 1048576)"
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "FORBIDDEN: какое правило доступа не выполнено (например, supervisor_required — разблокировка кода, когда handover.unlockCount ≥ operatorUnlockLimit; при значении по умолчанию 1 — 2-я и следующие разблокировки заказа, только supervisor). INVALID_TRANSITION жалобы (с 0.3.1): complaint_already_filed — этот пользователь уже жаловался по заказу; complaint_window_closed — после complaintDeadlineAt; complaint_window_not_open — исполнитель ещё не назначен"
+        },
+        "policyVersion": {
+          "type": "string",
+          "description": "С 0.4.0-draft: текущая версия правил для POLICY_CONSENT_REQUIRED"
+        },
+        "policyKind": {
+          "$ref": "enums.json#/$defs/PolicyKind"
+        },
+        "min": {
+          "$ref": "#/$defs/Money",
+          "description": "С 0.4.0-draft: PRICE_OUT_OF_RANGE"
+        },
+        "max": {
+          "$ref": "#/$defs/Money",
+          "description": "С 0.4.0-draft: PRICE_OUT_OF_RANGE"
+        },
+        "seatsAvailable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "С 0.4.0-draft: SEATS_NOT_AVAILABLE"
+        },
+        "booking": {
+          "$ref": "intercity.json#/$defs/SeatBooking",
+          "description": "С 0.4.1-draft: BOOKING_NOT_ACTIVE — актуальная бронь"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "account.json#/$defs/DeletionBlocker"
+          },
+          "description": "С 0.5.0-draft: DELETION_BLOCKED_* — ВСЕ найденные блокеры удаления (не только тот, что дал код)"
+        },
+        "deletion": {
+          "$ref": "account.json#/$defs/DeletionRequestView",
+          "description": "С 0.5.0-draft: DELETION_ALREADY_REQUESTED и ACCOUNT_DELETION_PENDING — текущий запрос на удаление"
+        }
+      },
+      "description": "Набор полей зависит от code: FORBIDDEN→rule (необязательно); INVALID_TRANSITION жалобы→rule (с 0.3.1); VALIDATION_FAILED→fields; VERSION_CONFLICT→currentVersion+order; INVALID_TRANSITION, ORDER_FROZEN→order; ACTIVE_ORDER_EXISTS→orderId; UPGRADE_REQUIRED→minVersion+storeUrl; 429/IDEMPOTENCY_IN_PROGRESS→retryAfterSec; HANDOVER_CODE_INVALID→attemptsLeft; HANDOVER_CODE_RESEND_LIMIT→limit (+retryAfterSec при interval); PHOTO_REQUIRED→photoKind; EXECUTOR_BLOCKED→reason; PAYLOAD_TOO_LARGE→maxBytes; DELETION_BLOCKED_*→blockers (с 0.5.0-draft); DELETION_ALREADY_REQUESTED, ACCOUNT_DELETION_PENDING→deletion (с 0.5.0-draft)"
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            "message": {
+              "type": "string",
+              "description": "Локализовано по Accept-Language (неподдерживаемый язык → uz; ru-RU → ru по основному субтегу)"
+            },
+            "details": {
+              "$ref": "#/$defs/ErrorDetails"
+            },
+            "traceId": {
+              "type": "string",
+              "description": "Равен X-Request-Id, если клиент его передал"
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "traceId"
+          ]
+        }
+      },
+      "required": [
+        "error"
+      ]
+    }
+  }
+}

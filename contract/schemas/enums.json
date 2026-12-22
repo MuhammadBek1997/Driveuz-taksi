@@ -1,0 +1,920 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zoomer enums",
+  "description": "Перечисления контракта v0.4.2-draft. Для провайдера (backend) списки закрыты: новое значение = изменение контракта. Клиенты обязаны терпимо обрабатывать неизвестные значения.",
+  "$defs": {
+    "OrderType": {
+      "type": "string",
+      "enum": [
+        "taxi",
+        "delivery"
+      ]
+    },
+    "OrderStatus": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "searching",
+        "assigned",
+        "arrived",
+        "in_progress",
+        "picked_up",
+        "arrived_dropoff",
+        "returning",
+        "returned",
+        "completed",
+        "cancelled",
+        "expired",
+        "disputed"
+      ],
+      "description": "Статус заказа. Такси: scheduled→searching→assigned→arrived→in_progress→completed. Доставка: …→arrived→picked_up→arrived_dropoff→completed, возврат returning→returned, спор disputed (заказ заморожен до решения персонала). Финальные: completed, cancelled, expired, returned (для доставки — кроме открытия спора). Переходы — state-machine.json."
+    },
+    "OrderSource": {
+      "type": "string",
+      "enum": [
+        "app",
+        "telegram_bot",
+        "telegram_miniapp",
+        "operator_phone"
+      ],
+      "description": "Канал создания заказа. Ставит сервер по типу токена/сессии."
+    },
+    "CreatedByKind": {
+      "type": "string",
+      "enum": [
+        "passenger",
+        "operator"
+      ]
+    },
+    "Actor": {
+      "type": "string",
+      "enum": [
+        "client",
+        "executor",
+        "operator",
+        "system"
+      ]
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "client",
+        "executor"
+      ],
+      "description": "Роль сессии приложения (aud токена). Один аккаунт может иметь обе роли; роль сессии задаёт app при входе."
+    },
+    "OpsRole": {
+      "type": "string",
+      "enum": [
+        "operator",
+        "supervisor",
+        "landmark_editor",
+        "tariff_admin",
+        "driver_verifier",
+        "admin"
+      ],
+      "description": "Роли персонала (/v1/ops/*, aud=ops). Единый набор с 0.3.0 (senior_operator слит в supervisor). operator — заказы по звонку, назначение, отмена, открытие спора, разблокировка кода (только пока handover.unlockCount < operatorUnlockLimit; по умолчанию 1 — только первая разблокировка заказа), жалобы. supervisor — всё, что может operator, плюс: принудительные переходы (opsTransitionOrder, в т.ч. закрытие доставки без кода), решение споров (любой outcome), блокировка и разблокировка исполнителей, разблокировки кода без лимита (при operatorUnlockLimit = 1 — 2-я и следующие), evidence-export, аудит, верификация исполнителей, уведомления о новых жалобах (ops.complaint.created). admin — операционные действия наравне с supervisor (решение S.I.A, Q-75, с 0.3.2): создание и ведение заказов (createOrder, estimateFare), принудительные переходы, открытие и решение споров, блокировка и разблокировка исполнителей, жалобы и уведомления о новых жалобах. НЕ операционные — только supervisor, admin → 403 FORBIDDEN (Q-62, Q-75): аудит-лог (opsAuditLog) и пакет доказательств (opsEvidenceExport). Разблокировки кода и верификация исполнителей admin пока не даны (вне списка Q-75, ждёт решения). driver_verifier — верификация исполнителей. Роли операции — x-roles"
+    },
+    "AppKind": {
+      "type": "string",
+      "enum": [
+        "client",
+        "executor"
+      ]
+    },
+    "Platform": {
+      "type": "string",
+      "enum": [
+        "android",
+        "ios"
+      ]
+    },
+    "Language": {
+      "type": "string",
+      "enum": [
+        "uz",
+        "ru"
+      ]
+    },
+    "ExecutorMode": {
+      "type": "string",
+      "enum": [
+        "taxi",
+        "delivery"
+      ],
+      "description": " С 0.4.1-draft: межгород — НЕ режим смены (значение intercity из 0.4.0-draft удалено): ставки и поездки водитель делает независимо от /v1/executor/mode; сервер сам не шлёт предложения taxi/delivery, пока у водителя есть поездка в статусе departed или с departureAt − T_trip_offer_suppress (30 мин [ДОП])."
+    },
+    "VerificationStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "blocked"
+      ],
+      "description": "Документы проверяются очно; селфи в MVP не храним. Смена — POST /v1/ops/executors/{executorId}/verification (driver_verifier, supervisor); допустимые переходы — state-machine.json#/executorVerification. Работать (выйти на линию, получать предложения) можно только в approved"
+    },
+    "VerificationReason": {
+      "type": "string",
+      "enum": [
+        "documents_ok",
+        "documents_missing",
+        "documents_invalid",
+        "documents_expired",
+        "vehicle_mismatch",
+        "fraud_suspected",
+        "other"
+      ],
+      "description": "Причина смены verificationStatus (полный список, только для персонала: запрос смены верификации, карточка исполнителя, аудит). ЧЕРНОВИК, ждёт Мухаммада. Обязательна для rejected и blocked. fraud_suspected исполнителю не показывается никогда и ни в каком канале (executor.state, /v1/me/state, GET /v1/executor/me, push, SMS): в представлениях исполнителя сервер отдаёт вместо него other (ExecutorVerificationReason)"
+    },
+    "ExecutorVerificationReason": {
+      "type": "string",
+      "enum": [
+        "documents_ok",
+        "documents_missing",
+        "documents_invalid",
+        "documents_expired",
+        "vehicle_mismatch",
+        "other"
+      ],
+      "description": "С 0.3.1. Причина смены verificationStatus глазами исполнителя: тот же список, что VerificationReason, но без fraud_suspected (его сервер заменяет на other). ЧЕРНОВИК, ждёт Мухаммада. Это код для локализации в приложении; внутренняя заметка проверяющего (note) исполнителю не отдаётся никогда. Неизвестное значение приложение показывает общим текстом; формулировку задаёт не контракт, а дизайн (Ella, design-plan-yello.md), сейчас там: «Проверка не пройдена. Свяжитесь с оператором» / «Tekshiruvdan oʻtmadi. Operator bilan bogʻlaning» (N-17, 0.3.2)"
+    },
+    "ExecutorAction": {
+      "type": "string",
+      "enum": [
+        "arrived",
+        "start",
+        "pickup",
+        "arrive_dropoff",
+        "cash_received",
+        "complete",
+        "fail_delivery",
+        "return_complete",
+        "cancel"
+      ],
+      "description": "Действие в POST /v1/executor/orders/{orderId}/actions"
+    },
+    "AllowedAction": {
+      "type": "string",
+      "enum": [
+        "cancel",
+        "update_options",
+        "rate",
+        "call",
+        "send_message",
+        "claim",
+        "upload_photo",
+        "resend_handover_code",
+        "complain",
+        "arrived",
+        "start",
+        "pickup",
+        "arrive_dropoff",
+        "cash_received",
+        "complete",
+        "fail_delivery",
+        "return_complete"
+      ],
+      "description": "Закрытый список действий в order.allowedActions. Матрица «статус × роль» — state-machine.json#/allowedActions. complain (с 0.3.1) — можно подать жалобу (POST /v1/orders/{orderId}/complaint): окно открыто (с назначения исполнителя до complaintDeadlineAt) и этот пользователь ещё не жаловался по заказу (myComplaint = null)."
+    },
+    "PaymentMethod": {
+      "type": "string",
+      "enum": [
+        "cash"
+      ],
+      "description": "MVP: только cash. Позже card (provider payme|click)."
+    },
+    "PaymentStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "paid",
+        "void"
+      ],
+      "description": "void — заказ завершился без оплаты (отменён/истёк). Позже: authorized, failed, refunded."
+    },
+    "PaymentProvider": {
+      "type": "string",
+      "enum": [
+        "payme",
+        "click"
+      ],
+      "description": "Зарезервировано для карт (не MVP)"
+    },
+    "Payer": {
+      "type": "string",
+      "enum": [
+        "passenger",
+        "sender",
+        "recipient"
+      ],
+      "description": "Такси: passenger. Доставка: sender; recipient — TODO (ждёт Мухаммада): где принимаются наличные получателя и нужен ли PAYMENT_PENDING для доставки."
+    },
+    "PricingKind": {
+      "type": "string",
+      "enum": [
+        "fixed_zone",
+        "fixed_route",
+        "distance"
+      ],
+      "description": "Модель цен — TODO (ждёт Мухаммада): матрица зон, межгород, округление, резервная формула distance."
+    },
+    "RouteKind": {
+      "type": "string",
+      "enum": [
+        "city",
+        "intercity"
+      ]
+    },
+    "ParcelCategory": {
+      "type": "string",
+      "enum": [
+        "documents",
+        "small_parcel",
+        "food",
+        "other"
+      ],
+      "description": "Черновик, ждёт Мухаммада (вместе со списком запрещённых вложений)"
+    },
+    "ParcelSize": {
+      "type": "string",
+      "enum": [
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Размеры классов — TODO (ждёт Мухаммада)"
+    },
+    "LandmarkCategory": {
+      "type": "string",
+      "enum": [
+        "bazaar",
+        "school",
+        "kindergarten",
+        "mosque",
+        "mahalla_centre",
+        "hokimiyat",
+        "hospital",
+        "clinic",
+        "pharmacy",
+        "fuel_station",
+        "bus_station",
+        "bank",
+        "shop",
+        "cafe",
+        "park",
+        "other"
+      ]
+    },
+    "LandmarkStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ]
+    },
+    "Direction": {
+      "type": "string",
+      "enum": [
+        "n",
+        "ne",
+        "e",
+        "se",
+        "s",
+        "sw",
+        "w",
+        "nw"
+      ],
+      "description": "8 румбов, от ориентира к точке"
+    },
+    "SavedPlaceKind": {
+      "type": "string",
+      "enum": [
+        "home",
+        "work",
+        "other"
+      ]
+    },
+    "GeoSearchSource": {
+      "type": "string",
+      "enum": [
+        "saved_place",
+        "landmark",
+        "nominatim"
+      ]
+    },
+    "ZoneKind": {
+      "type": "string",
+      "enum": [
+        "city",
+        "suburb",
+        "district",
+        "village"
+      ]
+    },
+    "CancelReason": {
+      "type": "string",
+      "enum": [
+        "changed_plans",
+        "long_wait",
+        "client_no_show",
+        "wrong_address",
+        "vehicle_problem",
+        "safety_concern",
+        "duplicate_order",
+        "operator_decision",
+        "other"
+      ],
+      "description": "Причина отмены. ЧЕРНОВИК, ждёт Мухаммада: список, допустимость по ролям и статусам."
+    },
+    "FailDeliveryReason": {
+      "type": "string",
+      "enum": [
+        "recipient_unavailable",
+        "recipient_refused",
+        "wrong_address",
+        "other"
+      ],
+      "description": "Причина неудачной доставки. ЧЕРНОВИК, ждёт Мухаммада."
+    },
+    "DeclineReason": {
+      "type": "string",
+      "enum": [
+        "too_far",
+        "wrong_direction",
+        "busy",
+        "other"
+      ]
+    },
+    "ClaimReason": {
+      "type": "string",
+      "enum": [
+        "not_delivered",
+        "damaged",
+        "missing_items",
+        "wrong_recipient",
+        "other"
+      ],
+      "description": "Причина претензии по доставке. Список — ЧЕРНОВИК, ждёт Мухаммада (§9 п.5)."
+    },
+    "DisputeOutcome": {
+      "type": "string",
+      "enum": [
+        "courier_not_at_fault",
+        "compensated",
+        "courier_liable"
+      ],
+      "description": "courier_not_at_fault — блок курьера снимается автоматически; compensated — выплачиваем компенсацию, блок не меняется (supervisor или admin сам блокирует/разблокирует через /v1/ops/executors/{executorId}/block|unblock); courier_liable — курьер остаётся заблокирован; снять блок может только supervisor (или admin) через /v1/ops/executors/{executorId}/unblock. Суммы, депозит — TODO (ждёт Мухаммада №85–86)"
+    },
+    "DisputeStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "resolved"
+      ]
+    },
+    "DisputeOpener": {
+      "type": "string",
+      "enum": [
+        "sender",
+        "operator",
+        "supervisor"
+      ],
+      "description": "Кто открыл спор; получатель — через оператора"
+    },
+    "PhotoKind": {
+      "type": "string",
+      "enum": [
+        "pickup",
+        "dropoff"
+      ]
+    },
+    "ExecutorBlockReason": {
+      "type": "string",
+      "enum": [
+        "dispute",
+        "documents",
+        "operator_decision"
+      ],
+      "description": "Причина приостановки роли исполнителя (EXECUTOR_BLOCKED). dispute — открыт спор по его доставке"
+    },
+    "OpsTransitionReasonCode": {
+      "type": "string",
+      "enum": [
+        "handover_verified_by_operator",
+        "operator_forced"
+      ],
+      "description": "handover_verified_by_operator — доставка закрыта оператором без кода (код утерян или заблокирован); note обязателен, запись в аудит"
+    },
+    "OrderEventReason": {
+      "description": "Причина в событии order.status",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CancelReason"
+        },
+        {
+          "$ref": "#/$defs/FailDeliveryReason"
+        },
+        {
+          "$ref": "#/$defs/ClaimReason"
+        },
+        {
+          "$ref": "#/$defs/DisputeOutcome"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "executor_cancelled",
+            "search_timeout",
+            "schedule_lead_reached",
+            "operator_reassigned",
+            "operator_forced",
+            "handover_verified_by_operator"
+          ]
+        }
+      ]
+    },
+    "OfferRevokeReason": {
+      "type": "string",
+      "enum": [
+        "expired",
+        "taken",
+        "cancelled"
+      ]
+    },
+    "AssignMode": {
+      "type": "string",
+      "enum": [
+        "offer",
+        "force"
+      ]
+    },
+    "NoticeKind": {
+      "type": "string",
+      "enum": [
+        "system",
+        "operator"
+      ]
+    },
+    "PushProvider": {
+      "type": "string",
+      "enum": [
+        "expo"
+      ]
+    },
+    "TelegramAuthKind": {
+      "type": "string",
+      "enum": [
+        "miniapp",
+        "oidc"
+      ]
+    },
+    "ExecutorStateReason": {
+      "type": "string",
+      "enum": [
+        "operator_offline",
+        "blocked",
+        "dispute",
+        "unblocked",
+        "modes_changed",
+        "stale_timeout",
+        "session_revoked",
+        "verification_changed",
+        "account_deletion_pending"
+      ],
+      "description": "dispute — роль приостановлена из-за спора по доставке (blockReason dispute); unblocked — приостановка снята; verification_changed (с 0.3.0) — персонал сменил verificationStatus (новое значение — в поле verificationStatus кадра); не approved → online = false, выход на линию → 403 EXECUTOR_NOT_VERIFIED. account_deletion_pending (с 0.5.0-draft) — исполнитель подал запрос на удаление аккаунта: смена завершена принудительно (online = false), выход на линию → 403 ACCOUNT_DELETION_PENDING"
+    },
+    "AuditAction": {
+      "type": "string",
+      "enum": [
+        "handover_unlock",
+        "order_transition",
+        "dispute_open",
+        "dispute_resolve",
+        "evidence_export",
+        "executor_block",
+        "executor_unblock",
+        "executor_verification",
+        "executor_card_view",
+        "order_card_view",
+        "phone_search",
+        "complaint_status",
+        "policy_consent",
+        "trip_cancel_by_ops",
+        "booking_late_board",
+        "test_clock",
+        "account_deletion_requested",
+        "account_deletion_cancelled",
+        "account_deletion_completed",
+        "account_deletion_expedited",
+        "account_deletion_cancelled_by_support"
+      ],
+      "description": "Действия, которые пишутся в аудит-лог и ищутся через GET /v1/ops/audit. С 0.3.0: executor_verification — смена verificationStatus; executor_card_view — открытие карточки исполнителя (раскрывает полный телефон); phone_search — поиск по номеру телефона (q в списках /v1/ops/orders и /v1/ops/executors); complaint_status — смена статуса жалобы; с 0.3.2 order_card_view — чтение карточки заказа персоналом (GET /v1/orders/{orderId} с ops-токеном, view = ops: раскрывает телефоны сторон). С 0.5.0-draft: account_deletion_requested (запрос на удаление аккаунта: приложение или сайт; actorRole = client для пользователя приложения любой роли сессии, reason = DeletionReason), account_deletion_cancelled (отмена пользователем в льготный период), account_deletion_completed (очистка завершена; actorRole = system; идентификатор пользователя в записи — уже tombstone), account_deletion_expedited (персонал досрочно запустил очистку по юридическому запросу; в note — номер запроса, поддерживается только supervisor и admin, step-up). Телефон пользователя в записях не хранится; запись содержит deletionRequestId. account_deletion_cancelled_by_support (решение S.I.A 05.12.2026): персонал отменил запрос по просьбе пользователя после проверки личности; в reason — DeletionIdentityVerificationMethod, в note — как именно удостоверили личность; только supervisor и admin, step-up"
+    },
+    "HandoverUnlockReason": {
+      "type": "string",
+      "enum": [
+        "wrong_code_entered",
+        "code_not_received",
+        "code_lost",
+        "other"
+      ],
+      "description": "Причина разблокировки кода вручения (обязательна, пишется в аудит). other — note обязателен"
+    },
+    "ComplaintReason": {
+      "type": "string",
+      "enum": [
+        "rude_behaviour",
+        "unsafe_driving",
+        "vehicle_condition",
+        "late_arrival",
+        "no_show",
+        "route_or_price",
+        "harassment",
+        "other"
+      ],
+      "description": "Причина жалобы на контрагента по заказу. ЧЕРНОВИК, ждёт Мухаммада (§9 п.5). Жалоба — не спор: статус заказа и version не меняет, никого не блокирует и не замораживает — в том числе harassment. harassment (домогательство) — сервер ставит жалобе priority = high (ComplaintPriority) и сразу уведомляет supervisor и admin (WS ops.complaint.created); автоблокировки нет, санкции — только решением персонала (/v1/ops/executors/{executorId}/block)"
+    },
+    "ComplaintStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_review",
+        "resolved",
+        "rejected"
+      ],
+      "description": "open → in_review → resolved | rejected (state-machine.json#/complaint). resolved и rejected финальные"
+    },
+    "ComplaintPriority": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "high"
+      ],
+      "description": "С 0.3.2. Приоритет жалобы в очереди персонала, считает сервер при создании, персонал в MVP не меняет: harassment → high, остальные причины → normal (правило — черновик, ждёт Мухаммада). Только для персонала: автору жалобы и исполнителю не отдаётся. Приоритет не блокирует и не замораживает никого"
+    },
+    "OpsComplaintSort": {
+      "type": "string",
+      "enum": [
+        "priority_desc",
+        "created_desc",
+        "created_asc"
+      ],
+      "description": "С 0.3.2. Сортировка GET /v1/ops/complaints: priority_desc (по умолчанию) — сначала high, внутри приоритета новые сверху; created_desc — новые сверху; created_asc — старые сверху"
+    },
+    "ComplaintParty": {
+      "type": "string",
+      "enum": [
+        "client",
+        "executor"
+      ],
+      "description": "Сторона заказа: автор жалобы или тот, на кого жалуются (определяет сервер)"
+    },
+    "OpsOrderAttention": {
+      "type": "string",
+      "enum": [
+        "search_long",
+        "scheduled_no_driver",
+        "disputed",
+        "handover_locked",
+        "executor_no_location"
+      ],
+      "description": "Почему заказ требует внимания оператора (вычисляет сервер по §6.4): search_long — в searching дольше 90 с; scheduled_no_driver — предзаказ без исполнителя за 10 мин до scheduledAt; disputed — открыт спор; handover_locked — код вручения заблокирован; executor_no_location — у исполнителя активного заказа нет координат 2 мин"
+    },
+    "OpsOrderSort": {
+      "type": "string",
+      "enum": [
+        "created_desc",
+        "created_asc",
+        "status_changed_asc"
+      ],
+      "description": "Сортировка очереди заказов. status_changed_asc — дольше всех без изменения статуса сверху"
+    },
+    "AuditActorRole": {
+      "type": "string",
+      "enum": [
+        "operator",
+        "supervisor",
+        "landmark_editor",
+        "tariff_admin",
+        "driver_verifier",
+        "admin",
+        "client",
+        "system"
+      ]
+    },
+    "SyncReason": {
+      "type": "string",
+      "enum": [
+        "server_restart",
+        "events_dropped",
+        "state_changed_offline",
+        "other"
+      ]
+    },
+    "ChatTemplateId": {
+      "type": "string",
+      "enum": [
+        "on_my_way",
+        "arrived",
+        "coming_out",
+        "where_are_you",
+        "wait_please",
+        "call_me"
+      ],
+      "description": "Шаблоны быстрых сообщений; подписи uz/ru — GET /v1/chat/templates"
+    },
+    "ChatSender": {
+      "type": "string",
+      "enum": [
+        "client",
+        "executor",
+        "system"
+      ]
+    },
+    "CallTarget": {
+      "type": "string",
+      "enum": [
+        "sender",
+        "recipient"
+      ],
+      "description": "Только исполнитель в доставке, обязательно. Клиент (пассажир/отправитель) звонит исполнителю без target; в такси target не передаётся"
+    },
+    "CommState": {
+      "type": "string",
+      "enum": [
+        "not_yet",
+        "available",
+        "closed",
+        "unavailable"
+      ],
+      "description": "Состояние канала связи (callState/chatState). not_yet — окно ещё не открылось (исполнитель не назначен); available — можно звонить/писать сейчас; closed — окно истекло (конец заказа + 30 мин), дедлайн в прошлом; unavailable — канала нет: чат с пассажиром без приложения, заказ завершился без назначения исполнителя, заказ заморожен спором. Кнопки клиент строит по этому полю; call ∈ allowedActions ⇔ callState = available, send_message ∈ allowedActions ⇔ chatState = available"
+    },
+    "SupportChannelKind": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "telegram",
+        "in_app_chat"
+      ],
+      "description": "Канал поддержки. Какие каналы реально есть — TODO (ждёт Мухаммада)"
+    },
+    "WsCommandType": {
+      "type": "string",
+      "enum": [
+        "order.create",
+        "order.cancel",
+        "order.action",
+        "offer.accept",
+        "offer.decline",
+        "executor.online",
+        "executor.offline",
+        "executor.mode",
+        "subscribe",
+        "chat.send"
+      ],
+      "description": "Типы, которые клиенты по ошибке шлют как команды по WS: сервер отвечает error COMMAND_NOT_SUPPORTED_OVER_WS (используйте REST)"
+    },
+    "WsCloseCode": {
+      "type": "integer",
+      "enum": [
+        1012,
+        4400,
+        4401,
+        4403,
+        4408,
+        4409,
+        4426
+      ],
+      "description": "1012 рестарт сервера (переподключиться с backoff); 4400 протокол; 4401 нет авторизации; 4403 сессия отозвана (в том числе при запросе удаления аккаунта — все сессии, кроме текущей, и при завершении очистки — все); 4408 простой 60 с; 4409 вытеснено новым соединением того же устройства; 4426 нужно обновить приложение"
+    },
+    "ServiceType": {
+      "type": "string",
+      "enum": [
+        "taxi",
+        "delivery",
+        "intercity"
+      ],
+      "description": "С 0.4.0-draft. Вид услуги (каталог GET /v1/services). taxi и delivery — заказы Order (OrderType); intercity — межгород-попутчики: запросы пассажиров с торгом и поездки водителей с ценой за место (IntercityRequest, Bid, Trip, SeatBooking). Будущие услуги (трезвый водитель, шиномонтаж, вскрытие авто) добавляются новыми значениями. Обычное такси — только фиксированная цена, торга нет."
+    },
+    "PricingStrategy": {
+      "type": "string",
+      "enum": [
+        "fixed",
+        "bargaining",
+        "per_seat"
+      ],
+      "description": "С 0.4.0-draft. Стратегия цены услуги: fixed — квота/тариф (taxi, delivery); bargaining — пассажир предлагает цену за место, водители отвечают ставками (только intercity); per_seat — цена за место задаёт водитель в опубликованной поездке (только intercity)"
+    },
+    "IntercityRequestStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "matched",
+        "cancelled",
+        "expired"
+      ],
+      "description": "С 0.4.0-draft. Запрос пассажира на межгород: open — принимает ставки; matched — ставка выбрана, создана бронь; cancelled — отменён пассажиром или персоналом; expired — истёк без выбора"
+    },
+    "BidStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "accepted",
+        "rejected",
+        "withdrawn",
+        "superseded",
+        "expired",
+        "void"
+      ],
+      "description": "С 0.4.0-draft. Ставка водителя на запрос: active → accepted (выбрал пассажир) | rejected (отклонил пассажир) | withdrawn (отозвал водитель) | superseded (водитель подал новую ставку) | expired (TTL) | void (выбрана другая ставка, запрос отменён или истёк)"
+    },
+    "BidRemovedReason": {
+      "type": "string",
+      "enum": [
+        "rejected",
+        "withdrawn",
+        "superseded",
+        "expired",
+        "void"
+      ],
+      "description": "С 0.4.0-draft. Почему ставка ушла из списка пассажира (WS intercity.bid.removed)"
+    },
+    "TripStatus": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "full",
+        "departed",
+        "completed",
+        "cancelled",
+        "expired"
+      ],
+      "description": "С 0.4.0-draft. Поездка водителя"
+    },
+    "TripVisibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "private"
+      ],
+      "description": "С 0.4.0-draft. public — видна в поиске GET /v1/trips; private — создана сервером при выборе ставки без tripId, в поиске не видна. Публиковать ли свободные места private-поездки — [ОТКР] (§9 п.22)"
+    },
+    "TripAction": {
+      "type": "string",
+      "enum": [
+        "publish",
+        "depart",
+        "complete",
+        "cancel"
+      ],
+      "description": "С 0.4.0-draft. Действия водителя над поездкой"
+    },
+    "ConfirmationMode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "auto"
+      ],
+      "description": "С 0.4.0-draft. Подтверждение брони водителем вручную или сразу"
+    },
+    "SeatBookingStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "confirmed",
+        "rejected",
+        "expired",
+        "cancelled",
+        "trip_cancelled",
+        "boarded",
+        "no_show",
+        "completed"
+      ],
+      "description": "С 0.4.0-draft. Бронь мест"
+    },
+    "SeatBookingOrigin": {
+      "type": "string",
+      "enum": [
+        "trip",
+        "bid"
+      ],
+      "description": "С 0.4.0-draft. Откуда бронь: trip — пассажир забронировал опубликованную поездку; bid — пассажир выбрал ставку на свой запрос"
+    },
+    "BookingAction": {
+      "type": "string",
+      "enum": [
+        "confirm",
+        "reject",
+        "board",
+        "no_show"
+      ],
+      "description": "С 0.4.0-draft. Действия водителя над бронью"
+    },
+    "BookingCancelReason": {
+      "type": "string",
+      "enum": [
+        "changed_plans",
+        "found_other",
+        "driver_request",
+        "safety_concern",
+        "other"
+      ],
+      "description": "С 0.4.0-draft, черновик. Причины отмены брони пассажиром"
+    },
+    "PolicyKind": {
+      "type": "string",
+      "enum": [
+        "rideshare_driver"
+      ],
+      "description": "С 0.4.0-draft. Вид правил, которые исполнитель принимает галочкой. rideshare_driver — условия для водителя-попутчика: тот, кто регулярно возит пассажиров ради дохода, обязан сам получить лицензию/лицензионную карточку (решение Мухаммада 22.10.2026)"
+    },
+    "IntercityRequestClosedReason": {
+      "type": "string",
+      "enum": [
+        "matched",
+        "cancelled",
+        "expired"
+      ],
+      "description": "С 0.4.0-draft. Почему запрос ушёл из ленты водителя"
+    },
+    "DeletionStatus": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "on_hold",
+        "purging",
+        "completed",
+        "cancelled"
+      ],
+      "description": "С 0.5.0-draft. Статус запроса на удаление аккаунта. scheduled — льготный период 30 суток (решение S.I.A 05.12.2026): аккаунт деактивирован, отмена возможна; on_hold — очистка ждёт: либо льготный период истёк и найдены блокеры, либо запрос принят при открытом расследовании мошенничества (fraud_hold); отмена возможна, сервер перепроверяет блокеры при каждом проходе задания очистки; purging — очистка идёт, отмена уже невозможна (точка невозврата); completed — очистка завершена (аккаунта нет, пользователь видит только 401 после отзыва сессий; статус доступен только персоналу); cancelled — отменён в льготный период пользователем или поддержкой (по просьбе пользователя после проверки личности). Переходы — state-machine.json#/accountDeletion. Пользователь видит только scheduled и on_hold (GET /v1/me/deletion); остальные — персонал и WS-кадр account.deletion"
+    },
+    "DeletionSource": {
+      "type": "string",
+      "enum": [
+        "app",
+        "web"
+      ],
+      "description": "С 0.5.0-draft. Откуда подан запрос: app — POST /v1/me/deletion из приложения; web — страница https://driveuz.uz/account/delete (POST /v1/public/deletion-requests…)"
+    },
+    "DeletionBlockerKind": {
+      "type": "string",
+      "enum": [
+        "active_order",
+        "active_trip",
+        "active_booking",
+        "unpaid_debt",
+        "pending_payout",
+        "open_dispute",
+        "partner_owner",
+        "fraud_hold"
+      ],
+      "description": "С 0.5.0-draft. Что мешает удалению аккаунта. active_order — любой нефинальный заказ любого типа (в том числе предзаказ scheduled) в роли клиента или исполнителя, кроме заказа в споре; active_trip — поездка исполнителя в статусах, пока есть живые брони или она идёт (межгород); active_booking — бронь пассажира в нефинальном статусе или запрос межгорода с принятой ставкой; unpaid_debt — исполнитель должен платформе любую сумму > 0 (долг по комиссии, ledger — ТЗ superapp §9; решение S.I.A 05.12.2026); pending_payout — платформа должна исполнителю невыплаченную сумму или выплата в статусе draft/approved: сначала выплатить, потом удалять (решение S.I.A 05.12.2026); open_dispute — спор в заказе (status = disputed или dispute.status = open) в любой роли; partner_owner — пользователь единственный владелец активного партнёра; fraud_hold — открытое расследование мошенничества / аккаунт заблокирован за мошенничество (решение S.I.A 05.12.2026): запрос ПРИНИМАЕТСЯ (201, статус сразу on_hold), очистка и expedite ждут закрытия расследования (тогда 409 DELETION_BLOCKED_FRAUD_HOLD). Открытая жалоба удаление не блокирует (жалоба — не спор, §4.6; решено). Код ошибки по виду: active_order|active_trip|active_booking → 409 DELETION_BLOCKED_ACTIVE_ORDER; open_dispute → DELETION_BLOCKED_DISPUTE; unpaid_debt → DELETION_BLOCKED_DEBT; pending_payout → DELETION_BLOCKED_PENDING_PAYOUT; fraud_hold → DELETION_BLOCKED_FRAUD_HOLD (только на очистке и expedite; при подаче запроса этого кода нет); partner_owner → DELETION_BLOCKED_PARTNER_OWNER. Если блокеров несколько, код — по приоритету active_* › open_dispute › unpaid_debt › pending_payout › fraud_hold › partner_owner, а ВСЕ блокеры — в details.blockers. filingBlockers и holdOnlyBlockers — state-machine.json#/accountDeletion"
+    },
+    "DeletionReason": {
+      "type": "string",
+      "enum": [
+        "not_using",
+        "privacy",
+        "duplicate_account",
+        "bad_experience",
+        "other"
+      ],
+      "description": "С 0.5.0-draft, ЧЕРНОВИК (ждёт Мухаммада). Необязательная причина удаления, только для аналитики; в журнал аудита попадает код, не текст comment"
+    },
+    "DeletionEventKind": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "reminder_sent",
+        "put_on_hold",
+        "released",
+        "cancelled",
+        "expedited",
+        "purge_started",
+        "completed",
+        "cancelled_by_support"
+      ],
+      "description": "С 0.5.0-draft. События хронологии запроса на удаление для персонала (OpsDeletionRequestCard.timeline). cancelled_by_support — отмена персоналом по просьбе пользователя после проверки личности (POST /v1/ops/deletion-requests/{id}/cancel)"
+    },
+    "DeletionIdentityVerificationMethod": {
+      "type": "string",
+      "enum": [
+        "phone_call",
+        "in_person",
+        "video_call",
+        "written_request"
+      ],
+      "description": "С 0.5.0-draft. Как поддержка удостоверила личность пользователя перед отменой удаления по его просьбе (обязательное поле POST /v1/ops/deletion-requests/{id}/cancel). phone_call — звонок на номер аккаунта; in_person — лично; video_call — видеосвязь; written_request — письменное обращение (заявление, официальное письмо). Подробности — в обязательном note"
+    },
+    "CaptchaProvider": {
+      "type": "string",
+      "enum": [
+        "turnstile",
+        "hcaptcha"
+      ],
+      "description": "С 0.5.0-draft (ревью X 05.12.2026, решение S.I.A). Провайдер CAPTCHA публичной формы удаления аккаунта. Основной — Cloudflare Turnstile, запасной — hCaptcha. Если поле не передано, сервер считает turnstile."
+    }
+  }
+}

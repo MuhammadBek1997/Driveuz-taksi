@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="132" height="132" viewBox="0 0 132 132" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="halo">
+<path id="Vector" d="M82 0H50C22.3858 0 0 22.3858 0 50V82C0 109.614 22.3858 132 50 132H82C109.614 132 132 109.614 132 82V50C132 22.3858 109.614 0 82 0Z" fill="#FFE6DC"/>
+<g id="core">
+<path id="Vector_2" d="M103 66C103 45.5655 86.4345 29 66 29C45.5655 29 29 45.5655 29 66C29 86.4345 45.5655 103 66 103C86.4345 103 103 86.4345 103 66Z" fill="white"/>
+<g id="icon">
+<path id="Vector_3" d="M74.75 66C74.75 70.8325 70.8325 74.75 66 74.75C61.1675 74.75 57.25 70.8325 57.25 66C57.25 61.1675 61.1675 57.25 66 57.25C70.8325 57.25 74.75 61.1675 74.75 66Z" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A36"/>
+<path id="Vector_4" d="M69.125 66C69.125 67.7259 67.7259 69.125 66 69.125C64.2741 69.125 62.875 67.7259 62.875 66C62.875 64.2741 64.2741 62.875 66 62.875C67.7259 62.875 69.125 64.2741 69.125 66Z" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A36"/>
+<path id="Vector_5" d="M66 53.5V57.25M66 74.75V78.5M53.5 66H57.25M74.75 66H78.5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A36"/>
+</g>
+</g>
+</g>
+</svg>

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WS envelope",
+  "description": "Конверт всех WebSocket-сообщений.",
+  "$defs": {
+    "ServerEnvelope": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z_]+(\\.[a-z_]+)*$"
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Есть у ВСЕХ событий, адресованных пользователю (order.*, order.offer*, executor.state, notice, order.message, account.deletion (с 0.5.0-draft)): один монотонный поток на пользователя, общий для всех его устройств. Нет у служебных кадров и driver.location."
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp",
+          "description": "Серверное время отправки"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "id",
+        "ts",
+        "payload"
+      ]
+    },
+    "ClientEnvelope": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "description": "Поддерживается только 1; иначе error UNSUPPORTED_VERSION и закрытие 4400"
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "id": {
+          "$ref": "../common.json#/$defs/Uuid"
+        },
+        "ts": {
+          "$ref": "../common.json#/$defs/Timestamp"
+        },
+        "corrId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "id",
+        "payload"
+      ],
+      "description": "Общая форма клиентского кадра (до проверки type)"
+    }
+  }
+}

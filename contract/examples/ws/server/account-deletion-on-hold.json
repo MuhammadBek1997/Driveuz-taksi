@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "type": "account.deletion",
+  "id": "0192f9a0-7777-7aaa-8bbb-cccccccccc07",
+  "seq": 1103,
+  "ts": "2027-01-04T14:41:00.000Z",
+  "payload": {
+    "event": "on_hold",
+    "deletion": {
+      "id": "0192f9a0-1111-7aaa-8bbb-cccccccccc01",
+      "status": "on_hold",
+      "source": "app",
+      "requestedAt": "2026-12-05T14:40:12.300Z",
+      "scheduledPurgeAt": "2027-01-04T14:40:12.300Z",
+      "canCancel": true,
+      "blockers": [
+        {
+          "kind": "open_dispute",
+          "count": 1,
+          "refs": [
+            "0192f3a1-8d10-7c55-a2b3-1c2d3e4f5a62"
+          ]
+        }
+      ]
+    }
+  }
+}

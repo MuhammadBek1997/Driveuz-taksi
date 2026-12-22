@@ -1,0 +1,20 @@
+{
+  "name": "zoomer-contract",
+  "version": "0.5.0-draft",
+  "private": true,
+  "description": "Zoomer API/WS contract: OpenAPI 3.1, AsyncAPI 3.0, JSON Schema 2020-12",
+  "scripts": {
+    "lint:openapi": "redocly lint --config redocly.yaml",
+    "lint:asyncapi": "asyncapi validate asyncapi.yaml --fail-severity=error",
+    "check:schemas": "node tools/check-schemas.mjs .",
+    "validate": "npm run lint:openapi && npm run lint:asyncapi && npm run check:schemas",
+    "bundle": "redocly bundle openapi.yaml -o dist/openapi.bundled.yaml"
+  },
+  "devDependencies": {
+    "@asyncapi/cli": "6.2.0",
+    "@redocly/cli": "2.57.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "js-yaml": "5.4.2"
+  }
+}

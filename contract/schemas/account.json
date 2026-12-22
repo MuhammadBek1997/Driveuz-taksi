@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Account deletion",
+  "description": "С 0.5.0-draft. Удаление аккаунта (требования Google Play и App Store): запрос из приложения и с сайта, льготный период, блокеры, отмена, ops-представления. Правила данных (что удаляется, что обезличивается и хранится) — state-machine.json#/accountDeletion/dataHandling и §4.14 markdown. Телефона в этих схемах нет, кроме MaskedPhone у персонала и входного phone публичного запроса.",
+  "$defs": {
+    "DeletionBlocker": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "enums.json#/$defs/DeletionBlockerKind"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Сколько объектов этого вида мешает"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.json#/$defs/Uuid"
+          },
+          "maxItems": 10,
+          "description": "До 10 идентификаторов СВОИХ заказов, поездок, броней, споров или выплат (для пользователя и персонала); для partner_owner — id партнёра"
+        },
+        "amount": {
+          "$ref": "common.json#/$defs/Money",
+          "description": "Для unpaid_debt и pending_payout: сумма долга или невыплаченная сумма"
+        }
+      },
+      "required": [
+        "kind",
+        "count"
+      ],
+      "description": "Один блокер удаления. Лишних сведений о контрагентах нет"
+    },
+    "DeletionRequestView": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.json#/$defs/Uuid"
+        },
+        "status": {
+          "$ref": "enums.json#/$defs/DeletionStatus"
+        },
+        "source": {
+          "$ref": "enums.json#/$defs/DeletionSource"
+        },
+        "requestedAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "scheduledPurgeAt": {
+          "$ref": "common.json#/$defs/Timestamp",
+          "description": "Не раньше этого момента запускается очистка (requestedAt + льготный период). Не обещание: при блокерах статус on_hold и очистка ждёт. Клиент показывает дату с поправкой serverOffset"
+        },
+        "canCancel": {
+          "type": "boolean",
+          "description": "true для scheduled и on_hold; false для purging и далее"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeletionBlocker"
+          },
+          "description": "Непусто только при status = on_hold"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "requestedAt",
+        "scheduledPurgeAt",
+        "canCancel",
+        "blockers"
+      ],
+      "description": "Запрос на удаление аккаунта в представлении владельца"
+    },
+    "AccountDeletionState": {
+      "type": "object",
+      "properties": {
+        "deletion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeletionRequestView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Текущий запрос (scheduled или on_hold) или null. Исключение из правила «null не шлём»: ответ всегда содержит поле"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeletionBlocker"
+          },
+          "description": "Предпросмотр: что помешало бы удалению прямо сейчас (для deletion = null) либо что держит запрос (on_hold). Пусто — можно подавать. Экран «Удалить аккаунт» показывает это до ввода кода"
+        }
+      },
+      "required": [
+        "deletion",
+        "blockers"
+      ],
+      "description": "Ответ GET /v1/me/deletion"
+    },
+    "DeletionOtp": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "$ref": "common.json#/$defs/Uuid"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^\\d{6}$"
+        }
+      },
+      "required": [
+        "requestId",
+        "code"
+      ],
+      "additionalProperties": false,
+      "description": "Свежее подтверждение владения номером: requestId из POST /v1/me/deletion/otp и код из SMS. Код одноразовый и принимается только для удаления аккаунта (в verifyOtp он недействителен)"
+    },
+    "RequestAccountDeletion": {
+      "type": "object",
+      "properties": {
+        "otp": {
+          "$ref": "#/$defs/DeletionOtp"
+        },
+        "reason": {
+          "$ref": "enums.json#/$defs/DeletionReason"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Свободный текст, только аналитика, в аудит не пишется"
+        }
+      },
+      "required": [
+        "otp"
+      ],
+      "additionalProperties": false
+    },
+    "AccountDeletionResult": {
+      "type": "object",
+      "properties": {
+        "deletion": {
+          "$ref": "#/$defs/DeletionRequestView"
+        }
+      },
+      "required": [
+        "deletion"
+      ]
+    },
+    "PublicDeletionStart": {
+      "type": "object",
+      "properties": {
+        "phone": {
+          "$ref": "common.json#/$defs/Phone"
+        },
+        "captchaToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Токен Cloudflare Turnstile или hCaptcha. Обязателен. Отсутствует, неверен, истёк или не прошёл проверку у провайдера → 400 CAPTCHA_INVALID"
+        },
+        "captchaProvider": {
+          "$ref": "enums.json#/$defs/CaptchaProvider",
+          "description": "Необязательно; по умолчанию turnstile"
+        }
+      },
+      "required": [
+        "phone",
+        "captchaToken"
+      ],
+      "additionalProperties": false,
+      "description": "Шаг 1 запроса с сайта. CAPTCHA обязательна (MUST, ревью X 05.12.2026): основной провайдер — Cloudflare Turnstile, запасной — hCaptcha. Ответ — OtpRequestResult, одинаковый для любого номера (зарегистрирован он или нет)."
+    },
+    "PublicDeletionConfirm": {
+      "type": "object",
+      "properties": {
+        "phone": {
+          "$ref": "common.json#/$defs/Phone"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^\\d{6}$"
+        },
+        "reason": {
+          "$ref": "enums.json#/$defs/DeletionReason"
+        }
+      },
+      "required": [
+        "phone",
+        "code"
+      ],
+      "additionalProperties": false,
+      "description": "Шаг 2 запроса с сайта: код из SMS для requestId из пути"
+    },
+    "PublicDeletionConfirmed": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "scheduled",
+            "on_hold"
+          ],
+          "description": "scheduled — обычный льготный период; on_hold — запрос принят, но очистка ждёт (например, открытое расследование мошенничества, fraud_hold)"
+        },
+        "scheduledPurgeAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeletionBlocker"
+          },
+          "description": "Публично: только kind и count, без refs (идентификаторов заказов). Непусто при status = on_hold"
+        }
+      },
+      "required": [
+        "status",
+        "scheduledPurgeAt",
+        "blockers"
+      ],
+      "description": "Публичный ответ без идентификаторов аккаунта: на странице показываем дату, статус и инструкцию «чтобы отменить, войдите в приложение по SMS-коду до этой даты». При on_hold страница объясняет, что очистка отложена (например, из-за проверки)."
+    },
+    "DeletionTimelineEntry": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "event": {
+          "$ref": "enums.json#/$defs/DeletionEventKind"
+        },
+        "actorRole": {
+          "$ref": "enums.json#/$defs/AuditActorRole"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "at",
+        "event"
+      ]
+    },
+    "OpsDeletionRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.json#/$defs/Uuid"
+        },
+        "status": {
+          "$ref": "enums.json#/$defs/DeletionStatus"
+        },
+        "source": {
+          "$ref": "enums.json#/$defs/DeletionSource"
+        },
+        "userId": {
+          "$ref": "common.json#/$defs/Uuid",
+          "description": "После completed — tombstone-идентификатор (userId заменён)"
+        },
+        "maskedPhone": {
+          "$ref": "common.json#/$defs/MaskedPhone",
+          "description": "Нет после completed (телефон удалён)"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "enums.json#/$defs/Role"
+          },
+          "uniqueItems": true,
+          "description": "Роли аккаунта на момент запроса"
+        },
+        "requestedAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "scheduledPurgeAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "cancelledAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "completedAt": {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        "expedited": {
+          "type": "boolean",
+          "description": "true, если льготный период сокращён персоналом по юридическому запросу"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeletionBlocker"
+          },
+          "description": "Актуальные блокеры (пересчитываются при чтении) — нужны, чтобы понять, почему запрос on_hold"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "userId",
+        "roles",
+        "requestedAt",
+        "scheduledPurgeAt",
+        "expedited",
+        "blockers"
+      ],
+      "description": "Строка списка запросов на удаление для персонала. Полного телефона нет ни здесь, ни в карточке"
+    },
+    "OpsDeletionRequestCard": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/OpsDeletionRequest"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "legalRequestRef": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Номер юридического запроса, если очистка досрочная"
+            },
+            "timeline": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/DeletionTimelineEntry"
+              },
+              "description": "Хронология по возрастанию at"
+            }
+          },
+          "required": [
+            "timeline"
+          ]
+        }
+      ]
+    },
+    "OpsDeletionRequestPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpsDeletionRequest"
+          },
+          "maxItems": 50
+        },
+        "nextCursor": {
+          "$ref": "common.json#/$defs/OpaqueToken"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "description": "Сортировка — requestedAt по убыванию"
+    },
+    "OpsDeletionRequestResult": {
+      "type": "object",
+      "properties": {
+        "deletion": {
+          "$ref": "#/$defs/OpsDeletionRequestCard"
+        }
+      },
+      "required": [
+        "deletion"
+      ]
+    },
+    "OpsDeletionExpediteRequest": {
+      "type": "object",
+      "properties": {
+        "legalRequestRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Номер юридического запроса (суд, прокуратура, обращение субъекта данных в ведомство). Без него — 400 VALIDATION_FAILED, rule required [ДОП]"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "legalRequestRef"
+      ],
+      "additionalProperties": false,
+      "description": "Досрочная очистка. Блокеры не снимает: при блокерах — 409 DELETION_BLOCKED_*"
+    },
+    "OpsDeletionCancelRequest": {
+      "type": "object",
+      "properties": {
+        "verificationMethod": {
+          "$ref": "enums.json#/$defs/DeletionIdentityVerificationMethod",
+          "description": "Как удостоверили личность. Обязательно, иначе 400 VALIDATION_FAILED, rule required"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Обязательная заметка: кто обратился, как удостоверили личность, дата и краткое содержание просьбы. Иначе 400 VALIDATION_FAILED, rule required"
+        }
+      },
+      "required": [
+        "verificationMethod",
+        "note"
+      ],
+      "additionalProperties": false,
+      "description": "Отмена запроса на удаление персоналом только по просьбе пользователя после проверки личности (решение S.I.A 05.12.2026). Без просьбы пользователя отменять нельзя. Только scheduled и on_hold; иначе 409 DELETION_NOT_PENDING"
+    }
+  }
+}

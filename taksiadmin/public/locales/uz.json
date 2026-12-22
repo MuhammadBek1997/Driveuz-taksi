@@ -1,0 +1,764 @@
+{
+  "sidebar": {
+    "companyName": "ddd",
+    "dashboard": "Boshqaruv paneli",
+    "map": "Xarita",
+    "drivers": "Haydovchilar",
+    "couriers": "Kuryerlar",
+    "store": "Do'konlar",
+    "orders": "Buyurtmalar",
+    "clients": "Mijozlar",
+    "reports": "Hisobotlar",
+    "support": "Qo'llab-quvvatlash",
+    "settings": "Sozlamalar",
+    "version": "v2.5.0",
+    "location": "Toshkent, UZ",
+    "panel": "Admin panel",
+    "new": "Yangi!",
+    "adminPanel": "Admin paneli",
+    "tariffs": "Tariflar",
+    "stores": "Do'konlar",
+    "open": "Ochish",
+    "close": "Yopish"
+  },
+  "navbar": {
+    "titles": {
+      "dashboard": "Boshqaruv paneli",
+      "map": "Xarita",
+      "drivers": "Haydovchilar",
+      "couriers": "Kuryerlar",
+      "store": "Do'konlar",
+      "orders": "Buyurtmalar",
+      "clients": "Mijozlar",
+      "reports": "Hisobotlar",
+      "support": "Qo'llab-quvvatlash suhbatlari",
+      "settings": "Sozlamalar",
+      "orderDetails": "Buyurtma tafsilotlari",
+      "courierProfile": "Kuryer profili",
+      "default": "Sahifa",
+      "tariffs": "Tariflar",
+      "stores": "Do'konlar",
+      "driverProfile": "Haydovchi Profili",
+      "driverApproval": "Haydovchilarni Tasdiqlash"
+    },
+    "searchPlaceholder": "Qidiruv...",
+    "role": "Administrator"
+  },
+  "settings": {
+    "general": {
+      "title": "Umumiy sozlamalar",
+      "companyName": "Kompaniya nomi",
+      "companyNamePlaceholder": "Karavan Logistics LLC",
+      "phone": "Aloqa telefoni",
+      "phonePlaceholder": "+998 71 200 00 20",
+      "timezone": "Toshkent (GMT+5)",
+      "save": "Saqlash"
+    },
+    "commission": {
+      "title": "Komissiya va foizlar",
+      "taxi": "Taksi komissiyasi (%)",
+      "courier": "Kuryer komissiyasi (%)",
+      "update": "Yangilash"
+    },
+    "notifications": {
+      "title": "Bildirishnomalar (SMS/Push)",
+      "newOrderSms": "Yangi buyurtmada SMS yuborish",
+      "clientPush": "Mijoz uchun Push-bildirishnomalar",
+      "weeklyEmail": "Haftalik hisobotlarni pochtaga yuborish"
+    },
+    "security": {
+      "title": "Xavfsizlik sozlamalari",
+      "currentPassword": "Joriy parol",
+      "newPassword": "Yangi parol",
+      "newPasswordPlaceholder": "Yangi parolni kiriting",
+      "twoFA": "Ikki bosqichli autentifikatsiya (2FA)"
+    },
+    "tabs": {
+      "general": "Umumiy",
+      "tariffs": "Tariflar",
+      "commission": "Komissiyalar",
+      "staff": "Xodimlar va rollar",
+      "notifications": "Bildirishnomalar",
+      "integrations": "Integratsiyalar",
+      "security": "Xavfsizlik",
+      "appearance": "Mavzu",
+      "fonts": "Shriftlar"
+    },
+    "tariffs": {
+      "title": "Taxi tariflari",
+      "subtitle": "Narxlar barcha hududlar uchun amal qiladi",
+      "add": "Tarif qo'shish",
+      "names": {
+        "economy": "Ekonom",
+        "comfort": "Komfort",
+        "business": "Biznes"
+      },
+      "startPrice": "Boshlang'ich narx",
+      "kmPrice": "1 km narxi",
+      "waiting": "Kutish (1 daq)"
+    },
+    "rules": {
+      "title": "Qoidalar",
+      "night": {
+        "title": "Tungi tarif (+20%)",
+        "desc": "23:00 – 06:00 oralig'ida"
+      },
+      "weather": {
+        "title": "Ob-havo koeffitsienti",
+        "desc": "Yomg'ir va qorda narx avtomatik oshadi"
+      },
+      "auto": {
+        "title": "Avtomatik taqsimlash",
+        "desc": "Buyurtma eng yaqin ijrochiga beriladi"
+      },
+      "cash": {
+        "title": "Naqd to'lov",
+        "desc": "Mijoz naqd pul bilan to'lashi mumkin"
+      }
+    },
+    "staff": {
+      "title": "Xodimlar",
+      "add": "Qo'shish",
+      "colStaff": "Xodim",
+      "colRole": "Rol",
+      "roles": {
+        "admin": "Administrator",
+        "operator": "Operator",
+        "finance": "Moliya"
+      }
+    },
+    "integrations": {
+      "empty": "Tez orada"
+    },
+    "footer": {
+      "cancel": "Bekor qilish",
+      "save": "Saqlash"
+    },
+    "theme": {
+      "title": "Sayt mavzusi",
+      "subtitle": "Temani tanlang va saqlash uchun Save tugmasini bosing.",
+      "groups": {
+        "default": "Standart",
+        "men": "Erkaklar uchun",
+        "women": "Ayollar uchun"
+      },
+      "names": {
+        "default": "Standart (sariq)",
+        "green": "Yashil",
+        "teal": "Firuza",
+        "old-money": "Old Money",
+        "olive-bone": "Olive & Bone",
+        "plum": "Plum"
+      },
+      "saved": "Tema saqlandi.",
+      "saveError": "Temani saqlab bo‘lmadi. Brauzer xotirasiga ruxsatni tekshiring."
+    },
+    "fonts": {
+      "title": "Panel shrifti",
+      "subtitle": "Butun panel uchun aniq va jiddiy ko‘rinishdagi shriftni tanlang.",
+      "sample": "Aniq. Qulay. Ishonchli.",
+      "saved": "Tanlovingiz darhol qo‘llanadi va avtomatik saqlanadi.",
+      "descriptions": {
+        "onest": "Sokin va zamonaviy — ixcham, yumshoq harf shakllari.",
+        "montserrat": "Geometrik va salobatli — keng, aniq harflar.",
+        "lora": "Nafis klassika — nozik chiziqlar va serifli harflar.",
+        "robotoslab": "Xarakterli va jiddiy — mustahkam, to‘rtburchak seriflar.",
+        "golostext": "Ravon va zamonaviy — aniq harflar, qulay o‘qilish.",
+        "notoserif": "Nafis va vazmin — klassik seriflar, boy xarakter."
+      }
+    }
+  },
+  "stores": {
+    "title": "Do'konlar",
+    "subtitle": "Hamkor do'konlar va restoranlarni boshqarish",
+    "import": "Import",
+    "add": "Do'kon qo'shish",
+    "searchPlaceholder": "Do'kon nomi yoki manzil bo'yicha qidirish...",
+    "stats": {
+      "total": "Jami do'konlar",
+      "active": "Faol",
+      "moderation": "Moderatsiyada",
+      "newMonth": "Shu oy yangi"
+    },
+    "categories": {
+      "all": "Barchasi",
+      "market": "Market",
+      "pharmacy": "Dorixona",
+      "household": "Xo'jalik",
+      "restaurant": "Restoran",
+      "cafe": "Kafe",
+      "bar": "Bar",
+      "bakery": "Novvoyxona",
+      "flowers": "Gullar",
+      "electronics": "Elektronika"
+    },
+    "filters": {
+      "region": "Hudud",
+      "status": "Holat",
+      "sort": "Saralash"
+    },
+    "headers": {
+      "store": "Do'kon",
+      "type": "Turi",
+      "products": "Mahsulotlar",
+      "ordersToday": "Bugungi buyurtma",
+      "rating": "Reyting",
+      "status": "Holat",
+      "actions": "Amallar"
+    },
+    "status": {
+      "active": "Faol",
+      "moderation": "Moderatsiyada",
+      "stopped": "To'xtatilgan"
+    }
+  },
+  "orders": {
+    "stats": {
+      "today": "Bugungi buyurtmalar",
+      "progress": "Jarayonda",
+      "done": "Bajarildi",
+      "cancelled": "Bekor qilindi"
+    },
+    "tabs": {
+      "all": "Barchasi",
+      "taxi": "Taxi",
+      "courier": "Kuryer",
+      "store": "Do'kon"
+    },
+    "searchPlaceholder": "Buyurtma ID, mijoz yoki manzil...",
+    "date": "Bugun",
+    "export": "Eksport",
+    "headers": {
+      "id": "ID",
+      "client": "Mijoz",
+      "type": "Tur",
+      "route": "Marshrut",
+      "courier": "Ijrochi",
+      "amount": "Summa",
+      "time": "Vaqt",
+      "status": "Holat"
+    },
+    "types": {
+      "taxi": "Taxi",
+      "courier": "Kuryer",
+      "store": "Do'kon"
+    },
+    "status": {
+      "done": "Bajarildi",
+      "progress": "Jarayonda",
+      "new": "Yig'ilmoqda",
+      "cancel": "Bekor qilindi"
+    },
+    "footer": {
+      "showing": "Jami {{from}}-{{to}} dan {{total}} ta buyurtmadan ko'rsatilmoqda"
+    },
+    "pagination": {
+      "prev": "Orqaga",
+      "next": "Keyingi"
+    },
+    "allStates": "Barchasi",
+    "empty": "Buyurtmalar topilmadi",
+    "colTime": "Vaqt",
+    "colType": "Turi",
+    "colClient": "Mijoz / Avto",
+    "colPrice": "Narx",
+    "colState": "Holat",
+    "colActions": "Amallar",
+    "assign": "Biriktirish",
+    "cancel": "Bekor qilish",
+    "assignTitle": "Haydovchi biriktirish",
+    "cancelTitle": "Buyurtmani bekor qilish",
+    "assignedOk": "Haydovchi biriktirildi",
+    "cancelledOk": "Buyurtma bekor qilindi"
+  },
+  "clients": {
+    "stats": {
+      "total": "Jami mijozlar",
+      "newMonth": "Bu oy yangi",
+      "active": "Faol (30 kun)",
+      "blocked": "Bloklangan"
+    },
+    "tabs": {
+      "all": "Barchasi",
+      "active": "Faol",
+      "new": "Yangi",
+      "blocked": "Bloklangan"
+    },
+    "searchPlaceholder": "Ism yoki telefon bo'yicha qidiruv...",
+    "sort": {
+      "label": "Saralash:",
+      "orders": "Ko'p buyurtma",
+      "spend": "Ko'p sarf",
+      "rating": "Yuqori reyting"
+    },
+    "export": "Eksport",
+    "headers": {
+      "client": "Mijoz",
+      "phone": "Telefon",
+      "orders": "Buyurtmalar",
+      "spend": "Jami sarf",
+      "lastOrder": "Oxirgi buyurtma",
+      "rating": "Reyting",
+      "status": "Holat",
+      "actions": "Amallar"
+    },
+    "status": {
+      "active": "Faol",
+      "vip": "VIP",
+      "new": "Yangi",
+      "blocked": "Bloklangan"
+    },
+    "units": {
+      "mln": "mln UZS",
+      "thousand": "ming UZS"
+    },
+    "when": {
+      "today": "Bugun",
+      "yesterday": "Kecha"
+    },
+    "footer": {
+      "showing": "Jami {{from}}-{{to}} dan {{total}} ta mijozdan ko'rsatilmoqda"
+    },
+    "pagination": {
+      "prev": "Orqaga",
+      "next": "Keyingi"
+    }
+  },
+  "storeFlow": {
+    "newStoreTitle": "Yangi do‘kon qo‘shish",
+    "newStore": "Yangi do‘kon",
+    "importTitle": "Import qilish",
+    "step": "Qadam",
+    "basic": "Asosiy ma’lumotlar",
+    "location": "Manzil va ish vaqti",
+    "documents": "Hujjatlar",
+    "products": "Mahsulotlar",
+    "storeType": "Do‘kon turi",
+    "typeHint": "Har qanday biznes: market, dorixona, restoran, bar va boshqalar",
+    "other": "Boshqa",
+    "name": "Nomi",
+    "legalName": "Yuridik nomi",
+    "taxId": "INN (STIR)",
+    "phone": "Telefon raqami",
+    "address": "Manzil",
+    "addressPlaceholder": "Chilonzor tumani, Bunyodkor shoh ko‘chasi, 12",
+    "taxHint": "9 xonali STIR kiriting",
+    "hours": "Ish vaqti",
+    "commission": "Komissiya (%)",
+    "minimum": "Minimal buyurtma (UZS)",
+    "region": "Hudud",
+    "delivery": "Yetkazish vaqti (daq.)",
+    "coordinates": "Joylashuv koordinatalari",
+    "latitude": "Kenglik",
+    "longitude": "Uzunlik",
+    "locationHint": "Do‘kon manzili, ish vaqti va yetkazish muddatini kiriting.",
+    "documentsHint": "Ro‘yxatdan o‘tish hujjati yoki litsenziyani tanlang.",
+    "uploadDocuments": "Hujjatlarni tanlash",
+    "optional": "Ixtiyoriy",
+    "documentLocal": "Hozircha faqat fayl nomlari saqlanadi. Hujjatlarni serverga yuborish uchun backend ulanishi kerak.",
+    "remove": "Olib tashlash",
+    "productsHint": "Do‘konni saqlang, keyin Import orqali mahsulotlarni yuklang.",
+    "productsNote": "Mahsulotlar / menyu haqida izoh",
+    "productsNoteHint": "Assortiment yoki menyu haqida qisqacha ma’lumot...",
+    "localOnly": "Ma’lumotlar shu brauzerda saqlanadi. Server bilan sinxronlash ulanmagan.",
+    "saveFailed": "Saqlab bo‘lmadi. Brauzer xotirasi to‘lgan yoki bloklangan.",
+    "draftSaved": "Qoralama saqlandi.",
+    "storeCreated": "Do‘kon qo‘shildi va moderatsiya holatida saqlandi.",
+    "saveDraft": "Qoralama sifatida saqlash",
+    "cancel": "Bekor qilish",
+    "back": "Orqaga",
+    "next": "Keyingi qadam",
+    "create": "Do‘konni saqlash",
+    "preview": "Ilovada ko‘rinishi",
+    "live": "Jonli",
+    "cover": "Muqova",
+    "logo": "Logo",
+    "branding": "Logo va muqova",
+    "new": "Yangi",
+    "minutes": "daq",
+    "min": "Min",
+    "completion": "To‘ldirilish holati",
+    "imageLimit": "PNG, JPG yoki WebP · har biri 1 MB gacha",
+    "uploadStep": "Fayl yuklash",
+    "mapStep": "Ustunlarni moslash",
+    "reviewStep": "Tekshirish",
+    "importStep": "Import",
+    "targetStore": "Do‘kon",
+    "uploadedFile": "Yuklangan fayl",
+    "rows": "qator",
+    "loading": "Yuklanmoqda…",
+    "replaceFile": "Boshqa fayl yuklash",
+    "uploadFile": "Fayl yuklash",
+    "fileLimit": "20 MB gacha · 5 000 qatorgacha",
+    "template": "Shablonni yuklab olish",
+    "templateFailed": "Shablonni yaratib bo‘lmadi. Qayta urinib ko‘ring.",
+    "otherSources": "Boshqa manbalar",
+    "copyStore": "Boshqa do‘kondan nusxa",
+    "byLink": "Jadval havolasi orqali",
+    "sync": "Avtomatik sinxronlash",
+    "quickCopy": "Filiallar uchun qulay",
+    "sheetsHint": "Google Sheets’dan XLSX yoki CSV yuklab olib, shu yerga yuklang.",
+    "apiHint": "1C / API orqali sinxronlash uchun backend integratsiyasi kerak.",
+    "copyHint": "Nusxalash uchun manba do‘kondan mahsulotlar faylini eksport qilib, bu yerga yuklang.",
+    "uploadTitle": "Ma’lumotlarni import qiling",
+    "uploadHint": "Excel yoki CSV faylni tanlang. Ustunlarni moslab, qatorlarni tekshirgandan keyin importni tasdiqlaysiz.",
+    "mappingHint": "Fayldagi ustunlarni maydonlarga bog‘lang",
+    "mapped": "moslandi",
+    "skipColumn": "O‘tkazib yuborish",
+    "requiredColumns": "Majburiy maydonlar",
+    "reviewHint": "Xatoli qatorlar import qilinmaydi. To‘g‘ri qatorlarni tasdiqlang.",
+    "result": "Natija",
+    "firstFifty": "Dastlabki 50 qator ko‘rsatilgan. Barcha qatorlar tekshirildi.",
+    "importDone": "Import yakunlandi",
+    "importedRows": "qator saqlandi",
+    "anotherImport": "Yana import qilish",
+    "totalRows": "Jami qatorlar",
+    "valid": "To‘g‘ri",
+    "invalid": "Xatoli",
+    "categoriesCount": "Kategoriyalar",
+    "skipInvalid": "ta xatoli qator o‘tkazib yuboriladi",
+    "ready": "Tekshirishga tayyor",
+    "importAction": "Import qilish",
+    "category": "Kategoriya",
+    "price": "Narx",
+    "stock": "Qoldiq",
+    "barcode": "Shtrix-kod",
+    "image": "Rasm URL",
+    "note": "Izoh",
+    "required": "Majburiy maydon to‘ldirilmagan",
+    "invalidNumber": "Narx yoki qoldiq noto‘g‘ri",
+    "invalidUrl": "Rasm havolasi noto‘g‘ri",
+    "invalidTaxId": "STIR 9 xonali bo‘lishi kerak",
+    "invalidPhone": "Telefon raqami noto‘g‘ri",
+    "invalidFile": "Faylni o‘qib bo‘lmadi. To‘g‘ri XLSX yoki CSV fayl tanlang.",
+    "fileType": "Faqat .xlsx va .csv fayllar qabul qilinadi.",
+    "emptyFile": "Faylda sarlavha va kamida bitta ma’lumot qatori bo‘lsin.",
+    "fileTooLarge": "Fayl hajmi 20 MB dan oshmasin.",
+    "tooManyRows": "Ko‘pi bilan 5 000 qator va 100 ustun yuklang.",
+    "importTypes": {
+      "products": "Mahsulotlar",
+      "menu": "Menyu (restoran/kafe)",
+      "medicines": "Dori-darmonlar",
+      "categories": "Kategoriyalar",
+      "inventory": "Narx va qoldiq",
+      "stores": "Do‘konlar"
+    }
+  },
+  "dashboard": {
+    "unitCount": "{{value}} ta",
+    "unitMln": "{{value}} mln UZS",
+    "vsYesterday": "kechagiga nisbatan",
+    "vsLastWeek": "o'tgan haftaga nisbatan",
+    "vsTarget": "maqsadga nisbatan",
+    "stats": {
+      "activeDrivers": "Faol haydovchilar",
+      "activeCouriers": "Faol kuryerlar",
+      "totalOrders": "Bugungi jami buyurtmalar",
+      "dailyRevenue": "Kunlik tushum"
+    },
+    "chart": {
+      "title": "Tushum dinamikasi (Haftalik)",
+      "subtitle": "Jami daromad va buyurtmalar hajmi",
+      "thisWeek": "Ushbu hafta",
+      "lastWeek": "O'tgan hafta",
+      "week": "Hafta",
+      "month": "Oy",
+      "year": "Yil"
+    },
+    "days": {
+      "mon": "Dush",
+      "tue": "Sesh",
+      "wed": "Chor",
+      "thu": "Pay",
+      "fri": "Jum",
+      "sat": "Shan",
+      "sun": "Yak"
+    },
+    "recent": {
+      "title": "Oxirgi faoliyatlar",
+      "viewAll": "Barchasini ko'rish →",
+      "time": "Vaqt",
+      "type": "Tur",
+      "description": "Tavsif",
+      "status": "Holat"
+    },
+    "types": {
+      "taxi": "Taxi",
+      "courier": "Kuryer"
+    },
+    "statuses": {
+      "completed": "Bajarildi",
+      "inProgress": "Jarayonda",
+      "cancelled": "Bekor qilindi"
+    }
+  },
+  "drivers": {
+    "searchPlaceholder": "Ism yoki transport raqami bo'yicha qidiruv...",
+    "filters": {
+      "all": "Barchasi",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "sortLabel": "Saralash: {{value}}",
+    "sortRating": "Reyting",
+    "addDriver": "Yangi haydovchi",
+    "columns": {
+      "name": "Ism Familiya",
+      "phone": "Telefon raqami",
+      "car": "Mashina modeli va davlat raqami",
+      "status": "Holati",
+      "rating": "Reyting",
+      "actions": "Amallar"
+    },
+    "statuses": {
+      "online": "Online",
+      "busy": "Band",
+      "offline": "Offline"
+    },
+    "view": "Ko'rish",
+    "edit": "Tahrirlash",
+    "delete": "O'chirish",
+    "showing": "Jami {{from}}-{{to}} dan {{total}} ta haydovchidan ko'rsatilmoqda",
+    "prev": "Orqaga",
+    "next": "Keyingi"
+  },
+  "driverDetail": {
+    "id": "ID: {{id}}",
+    "phone": "Telefon raqam",
+    "email": "Elektron pochta",
+    "car": "Mashina modeli & plitasi",
+    "edit": "Tahrirlash",
+    "block": "Bloklash",
+    "stats": {
+      "totalOrders": "Jami buyurtmalar",
+      "totalIncome": "Jami daromad",
+      "avgRating": "O'rtacha reyting"
+    },
+    "documents": {
+      "title": "Hujjatlar va ruxsatnomalar",
+      "license": "Haydovchilik guvohnomasi",
+      "passport": "Pasport nusxasi (ID)",
+      "uploaded": "Yuklangan: {{date}}",
+      "download": "Yuklab olish"
+    },
+    "trips": {
+      "title": "Oxirgi safarlar tarixi",
+      "date": "Sana/Vaqt",
+      "from": "Ketish manzili",
+      "to": "Borish manzili",
+      "price": "Narxi",
+      "status": "Holati",
+      "today": "Bugun",
+      "yesterday": "Kecha"
+    }
+  },
+  "support": {
+    "title": "Murojaatlar",
+    "tabs": {
+      "open": "Ochiq",
+      "inProgress": "Jarayonda",
+      "closed": "Yopilgan"
+    },
+    "searchPlaceholder": "Ism, ID yoki mavzu...",
+    "tags": {
+      "driver": "Haydovchi",
+      "courier": "Kuryer",
+      "client": "Mijoz",
+      "store": "Do'kon"
+    },
+    "today": "Bugun",
+    "ticket": "Murojaat",
+    "close": "Yopish",
+    "profile": "Profil",
+    "call": "Qo'ng'iroq",
+    "block": "Bloklash",
+    "typing": "{{name}} yozmoqda...",
+    "paymentSent": "To'lov {{id}} moliya bo'limiga yuborildi",
+    "quick": {
+      "checking": "Tekshirilmoqda ⏳",
+      "until": "Bugun 18:00 gacha",
+      "resolved": "Rahmat, hal qilindi ✅"
+    },
+    "messagePlaceholder": "Xabar yozing...",
+    "info": {
+      "title": "Murojaat",
+      "id": "ID",
+      "subject": "Mavzu",
+      "opened": "Ochilgan",
+      "assignee": "Mas'ul",
+      "priority": "Ustuvorlik",
+      "high": "Yuqori",
+      "relatedTrip": "Bog'liq safar"
+    }
+  },
+  "addDriver": {
+    "title": "Kutilayotgan arizalar",
+    "filterAll": "Barchasi ({{value}})",
+    "columns": {
+      "name": "Ism Familiya",
+      "phone": "Telefon",
+      "documents": "Hujjatlar",
+      "actions": "Amallar"
+    },
+    "docs": "{{value}} dona hujjat",
+    "reject": "Rad etish",
+    "approve": "Tasdiqlash",
+    "today": "Bugun",
+    "yesterday": "Kecha",
+    "panel": {
+      "title": "Hujjatlar tahlili",
+      "license": "Haydovchilik Guvohnomasi (AB toifa)",
+      "clickToView": "Ko'rish uchun bosing",
+      "licenseNote": "Haqiqiy: Amal qilish muddati 2030-yilgacha",
+      "passport": "Pasport / ID Card",
+      "passportNote": "Tekshirildi: 01-1049283-92 taqdim etildi"
+    }
+  },
+  "login": {
+    "title": "Admin panelga kirish",
+    "subtitle": "Email, parol va autentifikator kodi bilan kiring",
+    "email": "Email",
+    "password": "Parol",
+    "totp": "Autentifikator kodi (6 raqam)",
+    "submit": "Kirish",
+    "testMode": "Test rejimda kirish",
+    "testHint": "Ro‘yxatdan o‘tmasdan demo ma’lumotlar bilan",
+    "signingIn": "Kirilmoqda…",
+    "errorGeneric": "Kirish amalga oshmadi",
+    "errorIp": "Bu IP manzil ops ro‘yxatida yo‘q. Backend jamoasidan IP ochishni so‘rang.",
+    "logout": "Chiqish",
+    "demoBadge": "TEST REJIM"
+  },
+  "tariffs": {
+    "title": "Tariflar",
+    "subtitle": "Tarif oʻzgarishi yangi versiya sifatida saqlanadi va darhol kuchga kiradi. Oldin qabul qilingan buyurtmalar narxi oʻzgarmaydi.",
+    "region": "Hudud",
+    "serviceType": "Xizmat turi",
+    "newVersion": "Yangi versiya",
+    "current": "Joriy tarif",
+    "history": "Tarix",
+    "historyEmpty": "Yopilgan versiyalar yoʻq",
+    "noRegion": "Sizga hudud biriktirilmagan. Administrator bilan bogʻlaning.",
+    "adminRegionTitle": "Admin: hudud UUID tanlang",
+    "adminRegionHint": "Sizning regionScope boʻsh. Staging Yangiyer UUID ni tanlang yoki boshqa UUID kiriting — tarif katalogi shu hudud boʻyicha ochiladi.",
+    "regionUuidPlaceholder": "Region UUID (masalan 01a24bc8-…)",
+    "applyRegion": "Qoʻllash",
+    "invalidRegion": "UUID formati notoʻgʻri.",
+    "regionApplied": "Hudud tanlandi.",
+    "pickRegionFirst": "Avval hududni tanlang.",
+    "noServiceTypes": "Bu hudud uchun xizmat turlari topilmadi.",
+    "forbidden": "Sizda tariflarni boshqarish huquqi yoʻq.",
+    "loading": "Yuklanmoqda…",
+    "loadError": "Maʼlumotni yuklab boʻlmadi",
+    "retry": "Qayta urinish",
+    "empty": "Bu xizmat uchun tarif hali yoʻq",
+    "emptyHint": "Birinchi versiyani yaratish uchun «Yangi versiya» tugmasini bosing.",
+    "saved": "Tarif saqlandi. Yangi versiya darhol kuchga kirdi.",
+    "disabled": "oʻchirilgan",
+    "currency": "soʻm",
+    "none": "—",
+    "validFrom": "Boshlangan",
+    "validTo": "Tugagan",
+    "holidaysCount": "{{n}} ta sana",
+    "kind": {
+      "zone_matrix": "Zonalar matritsasi",
+      "per_km": "Kilometr boʻyicha"
+    },
+    "fields": {
+      "kind": "Hisoblash usuli",
+      "base": "Boshlangʻich narx",
+      "perKm": "1 km narxi",
+      "perMin": "1 daqiqa narxi",
+      "minFare": "Minimal narx",
+      "rounding": "Yaxlitlash qadami",
+      "holidayPct": "Bayram ustamasi, %",
+      "night": "Tungi tarif",
+      "nightFrom": "Tungi tarif boshlanishi",
+      "nightTo": "Tungi tarif tugashi",
+      "nightPct": "Tungi ustama, %",
+      "holidays": "Bayram kunlari",
+      "addHoliday": "Qoʻshish",
+      "removeHoliday": "Oʻchirish",
+      "matrix": "Zonalararo narxlar",
+      "matrixHint": "Har bir juft uchun narx kiriting. Qatordan — qayerdan, ustundan — qayerga.",
+      "matrixFrom": "Qayerdan ↓ · Qayerga →"
+    },
+    "actions": {
+      "review": "Tekshirib koʻrish",
+      "cancel": "Bekor qilish"
+    },
+    "confirm": {
+      "title": "Tarifni tasdiqlash",
+      "createMode": "Bu xizmat uchun birinchi tarif yaratiladi.",
+      "editMode": "Joriy versiya yopiladi, yangi versiya darhol kuchga kiradi.",
+      "summary": "Yangi qiymatlar",
+      "totp": "Authenticator kodi",
+      "totpHint": "Muhim amal: 6 xonali kodni qayta kiriting.",
+      "submit": "Tasdiqlash va saqlash",
+      "cancel": "Bekor qilish"
+    },
+    "errors": {
+      "required": "Majburiy maydon",
+      "integer": "Faqat butun son kiriting",
+      "percent": "0 dan 100 gacha, ikki xonagacha kasr",
+      "range": "{{min}} dan {{max}} gacha",
+      "time": "SS:MM formatida kiriting",
+      "sameTime": "Boshlanish va tugash bir xil boʻlmasin",
+      "date": "Sana notoʻgʻri (YYYY-MM-DD)",
+      "holidaysTooMany": "Bayram kunlari 366 tadan oshmasin",
+      "holidayDuplicate": "Bu sana allaqachon qoʻshilgan",
+      "noZones": "Bu hudud uchun zonalar topilmadi — zonalar matritsasini saqlab boʻlmaydi",
+      "tooManyZones": "Zonalar soni 50 tadan oshmasin",
+      "conflict": "Tarif boshqa joyda oʻzgargan. Roʻyxat yangilandi — tekshirib, qayta saqlang.",
+      "stepUp": "Kod notoʻgʻri yoki muddati oʻtgan. Authenticator kodini qayta kiriting.",
+      "unauthenticated": "Kod yoki sessiya yaroqsiz. Kodni tekshiring yoki qayta kiring.",
+      "forbidden": "Bu amal uchun ruxsat yoʻq.",
+      "regionScope": "Bu hudud sizga biriktirilmagan.",
+      "rateLimit": "Juda koʻp soʻrov. {{sec}} soniyadan keyin urinib koʻring.",
+      "validation": "Kiritilgan maʼlumotlar notoʻgʻri. Maydonlarni tekshiring.",
+      "generic": "Xatolik yuz berdi. Qayta urinib koʻring."
+    }
+  },
+  "map": {
+    "loading": "Xarita yuklanmoqda…",
+    "forbidden": "Xaritani koʻrish uchun operator, supervisor yoki admin roli kerak.",
+    "region": "Hudud",
+    "allRegions": "Barcha hududlar",
+    "searchPlaceholder": "Ism, raqam yoki rejim boʻyicha qidirish…",
+    "showZones": "Zonalar ({{count}})",
+    "updated": "Yangilandi: {{time}}",
+    "recenter": "Yangiyer",
+    "refresh": "Yangilash",
+    "retry": "Qayta urinish",
+    "onlineTitle": "Onlayn haydovchilar",
+    "gpsCount": "GPS bor: {{gps}} / {{total}}",
+    "empty": "Hozir onlayn haydovchilar yoʻq",
+    "hasGps": "GPS mavjud",
+    "noGps": "GPS koordinata yoʻq"
+  },
+  "driversOps": {
+    "searchPlaceholder": "Ism yoki telefon boʻyicha qidirish…",
+    "empty": "Haydovchilar topilmadi",
+    "colName": "Ism",
+    "colPhone": "Telefon",
+    "colStatus": "Holat",
+    "colShift": "Smena",
+    "colCreated": "Qoʻshilgan",
+    "block": "Bloklash",
+    "unblock": "Blokdan chiqarish",
+    "blockTitle": "Haydovchini bloklash",
+    "reasonPlaceholder": "Bloklash sababi (kamida 3 belgi)",
+    "blockedOk": "Haydovchi bloklandi",
+    "unblockedOk": "Haydovchi blokdan chiqarildi"
+  },
+  "supportOps": {
+    "empty": "Shikoyatlar topilmadi",
+    "colCategory": "Kategoriya",
+    "colSubject": "Buyurtma",
+    "colOutcome": "Natija"
+  },
+  "common": {
+    "apiPendingTitle": "Maʼlumot yoʻq",
+    "apiPending": "Bu boʻlim backendga ulanmagan. Mock maʼlumotlar olib tashlangan."
+  }
+}

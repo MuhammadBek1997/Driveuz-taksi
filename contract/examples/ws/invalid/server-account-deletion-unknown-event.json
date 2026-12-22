@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "type": "account.deletion",
+  "id": "0192f9a0-5555-7aaa-8bbb-cccccccccc05",
+  "seq": 1047,
+  "ts": "2026-12-05T14:40:12.400Z",
+  "payload": {
+    "event": "purged",
+    "deletion": {
+      "id": "0192f9a0-1111-7aaa-8bbb-cccccccccc01",
+      "status": "scheduled",
+      "source": "app",
+      "requestedAt": "2026-12-05T14:40:12.300Z",
+      "scheduledPurgeAt": "2027-01-04T14:40:12.300Z",
+      "canCancel": true,
+      "blockers": []
+    }
+  }
+}

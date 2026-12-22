@@ -1,0 +1,29 @@
+﻿
+figma-token.env
+.figma-token
+
+
+backend-secrets.env
+
+# Dependencies, build output, editor
+node_modules/
+dist/
+build/
+.expo/
+*.log
+.idea/
+
+# Secrets and keys
+*.env
+.env*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.apk
+*.aab
+local.properties
+.gradle/
+.cxx/

@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ri">
+<path id="Vector" d="M30 0H12C5.37258 0 0 5.37258 0 12V30C0 36.6274 5.37258 42 12 42H30C36.6274 42 42 36.6274 42 30V12C42 5.37258 36.6274 0 30 0Z" fill="#F2F2F7"/>
+<g id="icon">
+<path id="Vector_2" d="M28.43 20.96C28.43 25.0856 25.0856 28.43 20.96 28.43C16.8344 28.43 13.49 25.0856 13.49 20.96C13.49 16.8344 16.8344 13.49 20.96 13.49C25.0856 13.49 28.43 16.8344 28.43 20.96Z" stroke-width="1.66" stroke-linecap="round" stroke-linejoin="round" stroke="#344054"/>
+<path id="Vector_3" d="M22.62 20.96C22.62 21.8768 21.8768 22.62 20.96 22.62C20.0432 22.62 19.3 21.8768 19.3 20.96C19.3 20.0432 20.0432 19.3 20.96 19.3C21.8768 19.3 22.62 20.0432 22.62 20.96Z" stroke-width="1.66" stroke-linecap="round" stroke-linejoin="round" stroke="#344054"/>
+<path id="Vector_4" d="M13.905 19.715L19.3 20.545M28.015 19.715L22.62 20.545M20.96 22.62V28.43" stroke-width="1.66" stroke-linecap="round" stroke-linejoin="round" stroke="#344054"/>
+</g>
+</g>
+</svg>
