@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val app = remember { DriverApp() }
-            DriverRoot(app)
+            if (Session.tokens == null) LoginScreen(app) else DriverRoot(app)
         }
     }
 }
