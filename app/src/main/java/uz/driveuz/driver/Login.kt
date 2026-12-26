@@ -31,10 +31,35 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.File
+import kotlinx.coroutines.NonCancellable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import android.util.AtomicFile
+import android.content.Context
 
-/** Hozircha token faqat xotirada: ilova yopilsa, qayta kiriladi. */
+/** Refresh token zaxira nusxaga tushmaydigan xususiy faylda saqlanadi. */
 object Session {
     var tokens by mutableStateOf<Tokens?>(null)
+
+    private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "refresh_token"))
+
+    fun saved(context: Context): String? =
+        runCatching { String(file(context).readFully()) }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    fun save(context: Context, value: Tokens) {
+        val target = file(context)
+        val stream = target.startWrite()
+        try {
+            stream.write(value.refreshToken.toByteArray())
+            target.finishWrite(stream)
+        } catch (e: IOException) {
+            target.failWrite(stream)
+            throw e
+        }
+    }
+
+    fun clear(context: Context) = file(context).delete()
 }
 
 @Composable
@@ -46,6 +71,8 @@ fun LoginScreen(app: DriverApp) {
     var challengeId by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val context = LocalContext.current.applicationContext
+    var hasSaved by remember { mutableStateOf(Session.saved(context) != null) }
 
     fun send(block: suspend () -> Unit) {
         busy = true
@@ -71,16 +98,41 @@ fun LoginScreen(app: DriverApp) {
         }
     }
 
+    fun restore() = send {
+        val saved = Session.saved(context) ?: return@send
+        try {
+            // NonCancellable: yangi token saqlanmay qolsa, server sessiyani yopadi.
+            Session.tokens = withContext(NonCancellable + Dispatchers.IO) {
+                Api.refresh(saved).also { Session.save(context, it) }
+            }
+        } catch (e: ApiException) {
+            if (e.status != 401) throw e
+            Session.clear(context)
+            hasSaved = false
+            error = "Sessiya tugadi, qaytadan kiring"
+        }
+    }
+
+    LaunchedEffect(Unit) { if (hasSaved) restore() }
+
     Column(
         Modifier.fillMaxSize().background(p.canvas).safeDrawingPadding().imePadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text("DriveUz haydovchi", color = p.ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            if (challengeId == null) "Telefon raqamingizni kiriting" else "SMS orqali kelgan 6 xonali kodni kiriting",
+            if (hasSaved) "Hisobingizga kirilmoqda" else if (challengeId == null) "Telefon raqamingizni kiriting" else "SMS orqali kelgan 6 xonali kodni kiriting",
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
+
+        if (hasSaved) {
+            if (error.isNotEmpty()) Text(error, color = Color(0xFFD92D20))
+            TextButton(onClick = { restore() }, enabled = !busy) {
+                Text(if (busy) "Kuting..." else "Qayta urinish", color = Teal)
+            }
+            return@Column
+        }
 
         if (challengeId == null) {
             OutlinedTextField(
@@ -113,7 +165,9 @@ fun LoginScreen(app: DriverApp) {
                     if (id == null) {
                         challengeId = withContext(Dispatchers.IO) { Api.requestOtp("+998$phone") }.challengeId
                     } else {
-                        Session.tokens = withContext(Dispatchers.IO) { Api.verifyOtp(id, code) }
+                        Session.tokens = withContext(NonCancellable + Dispatchers.IO) {
+                            Api.verifyOtp(id, code).also { Session.save(context, it) }
+                        }
                     }
                 }
             },
