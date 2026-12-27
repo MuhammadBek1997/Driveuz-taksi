@@ -119,7 +119,7 @@ fun ProfileGate(app: DriverApp) {
 
     val status = profile?.status
     if (status == "draft" || status == "approved") {
-        DriverRoot(app)
+        if (status == "draft") LicenceGate(app) else DriverRoot(app)
         return
     }
 
