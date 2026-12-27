@@ -46,6 +46,25 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import java.time.LocalDate
 
 private const val SERVER = "https://api.driveuz.uz"
 
@@ -135,11 +154,40 @@ private fun readJpeg(context: Context, uri: Uri): ByteArray {
     return ByteArrayOutputStream().also { turned.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
 
+/** "20052031" -> "2031-05-20"; noto'g'ri yoki o'tgan sana bo'lsa null. */
+private fun isoDate(digits: String): String? {
+    if (digits.length != 8) return null
+    val date = runCatching {
+        LocalDate.of(digits.substring(4).toInt(), digits.substring(2, 4).toInt(), digits.substring(0, 2).toInt())
+    }.getOrNull()
+    return date?.takeIf { it.isAfter(LocalDate.now()) }?.toString()
+}
+
+/** Raqamlar orasiga nuqtani o'zi qo'yadi. */
+private val DateDots = VisualTransformation { text ->
+    val out = buildString {
+        text.text.forEachIndexed { i, c ->
+            if (i == 2 || i == 4) append('.')
+            append(c)
+        }
+    }
+    TransformedText(
+        AnnotatedString(out),
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) =
+                offset + (if (offset > 2) 1 else 0) + (if (offset > 4) 1 else 0)
+
+            override fun transformedToOriginal(offset: Int) =
+                (offset - (if (offset > 2) 1 else 0) - (if (offset > 5) 1 else 0)).coerceIn(0, text.length)
+        },
+    )
+}
+
 @Composable
 fun LicenceGate(app: DriverApp) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences("documents", Context.MODE_PRIVATE) }
-    var done by remember { mutableStateOf(prefs.getBoolean("licence_sent", false)) }
+    var done by remember { mutableStateOf(prefs.getBoolean("licence_sent_v2", false)) }
     var skipped by remember { mutableStateOf(false) }
 
     if (done || skipped) {
@@ -150,6 +198,7 @@ fun LicenceGate(app: DriverApp) {
     val p = paint(app.dark)
     val scope = rememberCoroutineScope()
     var photo by remember { mutableStateOf<Uri?>(null) }
+    var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     var number by remember { mutableStateOf("") }
     var expires by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -158,18 +207,46 @@ fun LicenceGate(app: DriverApp) {
         if (it != null) photo = it
     }
 
+    LaunchedEffect(photo) {
+        val uri = photo ?: return@LaunchedEffect
+        preview = null
+        preview = withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = readJpeg(context, uri)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().background(p.canvas).safeDrawingPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
     ) {
         Text("Haydovchilik guvohnomasi", color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
 
-        TextButton(
-            onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !busy,
+        // Rasm qutisi: butun quti bosiladi.
+        Box(
+            Modifier.fillMaxWidth().padding(vertical = 16.dp).height(200.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(p.card)
+                .border(2.dp, Teal, RoundedCornerShape(16.dp))
+                .clickable(enabled = !busy) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(if (photo == null) "Rasm tanlash" else "Rasm tanlandi ✓ (almashtirish)", color = Teal)
+            val image = preview
+            if (image == null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("+", color = Teal, fontSize = 40.sp)
+                    Text("Guvohnoma rasmini yuklang", color = p.ink, fontWeight = FontWeight.Bold)
+                    Text("Shu yerga bosing", color = p.muted)
+                }
+            } else {
+                Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
         }
+        if (preview != null) Text("Almashtirish uchun rasm ustiga bosing", color = p.muted)
 
         OutlinedTextField(
             value = number,
@@ -180,9 +257,12 @@ fun LicenceGate(app: DriverApp) {
         )
         OutlinedTextField(
             value = expires,
-            onValueChange = { expires = it.take(10) },
-            label = { Text("Amal muddati (2031-05-20)") },
+            onValueChange = { expires = it.filter(Char::isDigit).take(8) },
+            label = { Text("Amal qilish muddati (kun.oy.yil)") },
+            placeholder = { Text("20.05.2031") },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            visualTransformation = DateDots,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
 
@@ -198,9 +278,9 @@ fun LicenceGate(app: DriverApp) {
                 scope.launch {
                     try {
                         withContext(NonCancellable + Dispatchers.IO) {
-                            DocumentApi.sendLicence(context, readJpeg(context, uri), number.trim(), expires)
+                            DocumentApi.sendLicence(context, readJpeg(context, uri), number.trim(), isoDate(expires)!!)
                         }
-                        prefs.edit().putBoolean("licence_sent", true).apply()
+                        prefs.edit().putBoolean("licence_sent_v2", true).apply()
                         done = true
                     } catch (e: ApiException) {
                         error = "Xato ${e.status}: ${e.code}"
@@ -214,7 +294,7 @@ fun LicenceGate(app: DriverApp) {
                 }
             },
             enabled = !busy && photo != null && number.isNotBlank() &&
-                    expires.matches(Regex("\\d{4}-\\d{2}-\\d{2}")),
+                isoDate(expires) != null,
             colors = ButtonDefaults.buttonColors(containerColor = Teal),
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) {
