@@ -191,7 +191,7 @@ fun LicenceGate(app: DriverApp) {
     var skipped by remember { mutableStateOf(false) }
 
     if (done || skipped) {
-        DriverRoot(app)
+        VehicleGate(app)
         return
     }
 
